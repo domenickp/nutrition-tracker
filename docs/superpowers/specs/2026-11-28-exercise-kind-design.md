@@ -46,7 +46,7 @@ guidance.
 - Order rule, per day: ignore warm-ups (`warmup: true`) and untagged exercises. Among the
   rest, no `compound` may follow an `isolation`. The error names the day and both
   exercises, for example
-  `days[0].exercises[4].kind: compound "Push Ups" comes after isolation "Dumbbell Flys"`.
+  `days[0].exercises[4].kind: compound "Push Ups" comes after isolation "Dumbbell Flys" (day 1)`.
   It is reported along with every other problem, as now.
 - A warm-up may carry a `kind`. The card shows both tags. The current plan doesn't tag
   warm-ups.

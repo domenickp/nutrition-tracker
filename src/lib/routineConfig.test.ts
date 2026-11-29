@@ -41,11 +41,11 @@ describe('parseRoutineConfig', () => {
     cfg({ days: [day({ exercises: xs.map(([name, o], i) => ex({ id: `d1-${i}`, name, ...o })) })] });
   it('rejects a compound after an isolation on the same day', () => {
     expect(errorsOf(kd(['A', { kind: 'compound' }], ['Flys', { kind: 'isolation' }], ['Push Ups', { kind: 'compound' }])))
-      .toContain('days[0].exercises[2].kind: compound "Push Ups" comes after isolation "Flys"');
+      .toContain('days[0].exercises[2].kind: compound "Push Ups" comes after isolation "Flys" (day 1)');
   });
   it('ignores untagged exercises in the order check but does not let them hide a violation', () => {
     expect(errorsOf(kd(['A', { kind: 'compound' }], ['Flys', { kind: 'isolation' }], ['U', {}], ['Dips', { kind: 'compound' }])))
-      .toContain('days[0].exercises[3].kind: compound "Dips" comes after isolation "Flys"');
+      .toContain('days[0].exercises[3].kind: compound "Dips" comes after isolation "Flys" (day 1)');
     expect(() => parseRoutineConfig(kd(['A', { kind: 'compound' }], ['U', {}], ['I', { kind: 'isolation' }]))).not.toThrow();
   });
   it('ignores warm-ups in the order check', () => {
@@ -60,8 +60,8 @@ describe('parseRoutineConfig', () => {
   it('reports every out-of-order compound with other errors', () => {
     const errs = errorsOf(kd(['Flys', { kind: 'isolation' }], ['P', { kind: 'compound' }], ['Q', { kind: 'compound' }], ['R', { reps: 'x' }]));
     expect(errs).toEqual(expect.arrayContaining([
-      'days[0].exercises[1].kind: compound "P" comes after isolation "Flys"',
-      'days[0].exercises[2].kind: compound "Q" comes after isolation "Flys"']));
+      'days[0].exercises[1].kind: compound "P" comes after isolation "Flys" (day 1)',
+      'days[0].exercises[2].kind: compound "Q" comes after isolation "Flys" (day 1)']));
     expect(errs.some((e) => e.startsWith('days[0].exercises[3].reps:'))).toBe(true);
   });
   it('rejects a non-object root', () => {

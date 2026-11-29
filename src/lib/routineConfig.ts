@@ -81,7 +81,7 @@ export function parseRoutineConfig(data: unknown): Routine {
       let firstIsolation: string | null = null;
       for (const o of ordering) {
         if (o.kind === 'isolation') firstIsolation ??= o.name;
-        else if (firstIsolation !== null) err(`${dp}.exercises[${o.ei}].kind`, `compound "${o.name}" comes after isolation "${firstIsolation}"`);
+        else if (firstIsolation !== null) err(`${dp}.exercises[${o.ei}].kind`, `compound "${o.name}" comes after isolation "${firstIsolation}"${typeof dayNo === 'number' ? ` (day ${dayNo})` : ''}`);
       }
       days.push({ day: typeof dayNo === 'number' ? dayNo : 0, areas: String(rawDay.areas ?? ''), exercises });
     });
