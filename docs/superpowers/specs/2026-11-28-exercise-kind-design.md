@@ -58,7 +58,9 @@ guidance.
 
 Weights are starting proposals for the owner to adjust as they train. Rules used: main
 compounds drop to 8 reps and secondary compounds to 10, each about 10–15% heavier,
-rounded to 2.5 lb. Isolation moves from 12 to 15 reps at the same weight. Bodyweight and
+rounded to 2.5 lb. The owner's dumbbells max out at 52.5 lb, so no weight goes above that; an
+exercise already at or near the max keeps 15 reps instead of dropping. Isolation moves
+from 12 to 15 reps at the same weight. Bodyweight and
 core exercises are unchanged.
 
 | Day | Exercise | Kind | Now | New |
@@ -74,10 +76,10 @@ core exercises are unchanged.
 | 2 | Dumbbell Romanian Deadlift | compound | 3×12 @40 | 3×8 @45 |
 | 2 | Bulgarian Split Squat | compound | 3×12 @17.5 | 3×10 @20 |
 | 2 | Dumbbell Lunge | compound | 3×12 @25 | 3×10 @27.5 |
-| 2 | Hip Thrust | compound | 3×15 @50 | 3×10 @57.5 |
+| 2 | Hip Thrust | compound | 3×15 @50 | 3×15 @52.5 (at max) |
 | 2 | Single-Leg Calf Raise | isolation | 3×15 @25 | unchanged |
 | 3 | Pullups | compound | 3×12 | unchanged |
-| 3 | Dumbbell Row | compound | 3×15 @52.5 | 3×10 @57.5 |
+| 3 | Dumbbell Row | compound | 3×15 @52.5 | unchanged (at max) |
 | 3 | Chest-Supported Incline Row | compound | 3×12 @35 | 3×10 @37.5 |
 | 3 | Dumbbell Shrugs | isolation | 3×15 @52.5 | unchanged |
 | 3 | Incline Dumbbell Curl | isolation | 3×12 @20 | 3×15 @20 |
