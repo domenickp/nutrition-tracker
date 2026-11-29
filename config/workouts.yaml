@@ -40,47 +40,54 @@ days:
         weightLb: 25
       - id: d1-dumbbell-press
         name: Dumbbell Press
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 45
+        reps: 8
+        weightLb: 50
         rest: 2 min
       - id: d1-incline-dumbbell-press
         name: Incline Dumbbell Press
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 40
+        reps: 10
+        weightLb: 42.5
         rest: 2 min
         notes: Bench at about 30 degrees. Targets upper chest.
-      - id: d1-dumbbell-flys
-        name: Dumbbell Flys
-        sets: 3
-        reps: 12
-        weightLb: 25
-        rest: 60–90 sec
       - id: d1-push-ups
         name: Push Ups
+        kind: compound
         sets: 3
         reps: 20
         rest: 60–90 sec
         notes: With a weighted backpack, 20 pounds
+      - id: d1-diamond-push-ups
+        name: Diamond Push Ups
+        kind: compound
+        sets: 3
+        reps: 22
+        rest: 60–90 sec
+      - id: d1-dumbbell-flys
+        name: Dumbbell Flys
+        kind: isolation
+        sets: 3
+        reps: 15
+        weightLb: 25
+        rest: 60–90 sec
       - id: d1-skullcrushers
         name: Skullcrushers
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 20
         rest: 60–90 sec
       - id: d1-overhead-dumbbell-triceps-extension
         name: Overhead Dumbbell Triceps Extension
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 30
         rest: 60–90 sec
         notes: One dumbbell held with both hands, seated with back support.
-      - id: d1-diamond-push-ups
-        name: Diamond Push Ups
-        sets: 3
-        reps: 22
-        rest: 60–90 sec
 
   - day: 2
     areas: Legs
@@ -98,38 +105,44 @@ days:
         rest: 60 sec
       - id: d2-goblet-squat
         name: Goblet Squat
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 40
+        reps: 8
+        weightLb: 45
         rest: 2 min
       - id: d2-dumbbell-romanian-deadlift
         name: Dumbbell Romanian Deadlift
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 40
+        reps: 8
+        weightLb: 45
         rest: 2 min
         notes: Weight is per hand. Push hips back, slight knee bend, flat back. You should feel it in the hamstrings.
       - id: d2-bulgarian-split-squat
         name: Bulgarian Split Squat
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 17.5
+        reps: 10
+        weightLb: 20
         rest: 90 sec
       - id: d2-dumbbell-lunge
         name: Dumbbell Lunge
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 25
+        reps: 10
+        weightLb: 27.5
         rest: 90 sec
       - id: d2-hip-thrust
         name: Hip Thrust
+        kind: compound
         sets: 3
         reps: 15
-        weightLb: 50
+        weightLb: 52.5
         rest: 90 sec
         notes: Upper back on a bench, dumbbell resting on hips. Squeeze at the top.
       - id: d2-single-leg-calf-raise
         name: Single-Leg Calf Raise
+        kind: isolation
         sets: 3
         reps: 15
         weightLb: 25
@@ -152,47 +165,54 @@ days:
         weightLb: 25
       - id: d3-pullups
         name: Pullups
+        kind: compound
         sets: 3
         reps: 12
         rest: 2 min
         notes: Focus on lats, pinch shoulder blades, the path should be an arc up and down with core engaged.
       - id: d3-dumbbell-row
         name: Dumbbell Row
+        kind: compound
         sets: 3
         reps: 15
         weightLb: 52.5
         rest: 90 sec
       - id: d3-chest-supported-incline-row
         name: Chest-Supported Incline Row
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 35
+        reps: 10
+        weightLb: 37.5
         rest: 90 sec
         notes: Lie face down on a 30 or 45 degree inclined bench and row both dumbbells.
       - id: d3-dumbbell-shrugs
         name: Dumbbell Shrugs
+        kind: isolation
         sets: 3
         reps: 15
         weightLb: 52.5
         rest: 60–90 sec
       - id: d3-incline-dumbbell-curl
         name: Incline Dumbbell Curl
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 20
         rest: 60–90 sec
         notes: Seated on a 30 degree inclined bench, arms hanging straight down.
       - id: d3-preacher-hammer-curl
         name: Preacher Hammer Curl
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 30
         rest: 60–90 sec
         notes: Arm extends down from the top of the 60 degree inclined bench.
       - id: d3-dumbbell-curl
         name: Dumbbell Curl
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 35
         rest: 60–90 sec
       - id: d3-dead-hangs
@@ -221,24 +241,28 @@ days:
         reps: 25
       - id: d4-seated-dumbbell-shoulder-press
         name: Seated Dumbbell Shoulder Press
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 40
+        reps: 8
+        weightLb: 45
         rest: 2 min
       - id: d4-arnold-press
         name: Arnold Press
+        kind: compound
         sets: 3
-        reps: 12
-        weightLb: 25
+        reps: 10
+        weightLb: 27.5
         rest: 90 sec
       - id: d4-lateral-raises
         name: Lateral Raises
+        kind: isolation
         sets: 3
-        reps: 12
+        reps: 15
         weightLb: 22.5
         rest: 60–90 sec
       - id: d4-bench-rear-delt-fly
         name: Bench Rear Delt Fly
+        kind: isolation
         sets: 3
         reps: 15
         weightLb: 12.5
@@ -246,6 +270,7 @@ days:
         notes: Light weight, squeeze the shoulder blades together.
       - id: d4-side-lying-external-rotation
         name: Side-Lying External Rotation
+        kind: isolation
         sets: 2
         reps: 15
         weightLb: 5

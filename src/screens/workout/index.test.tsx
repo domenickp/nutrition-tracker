@@ -61,7 +61,7 @@ describe('WorkoutScreen', () => {
     expect((within(goblet).getAllByLabelText('Reps')[0] as HTMLInputElement).value).toBe('10');
     expect((within(goblet).getAllByLabelText('Weight (lb)')[0] as HTMLInputElement).value).toBe('50');
     // no previous set 3: falls back to the target
-    expect((within(goblet).getAllByLabelText('Reps')[2] as HTMLInputElement).value).toBe('12');
+    expect((within(goblet).getAllByLabelText('Reps')[2] as HTMLInputElement).value).toBe('8');
     expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe('/workout/history');
   });
 
