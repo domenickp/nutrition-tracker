@@ -15,17 +15,54 @@ describe('parseRoutineConfig', () => {
     expect(r).toEqual({
       schemaVersion: 1,
       days: [{ day: 1, areas: 'Chest', exercises: [{
-        id: 'd1-a', name: 'A', warmup: false, sets: null, reps: null, weightLb: null,
+        id: 'd1-a', name: 'A', warmup: false, kind: null, sets: null, reps: null, weightLb: null,
         timeMin: null, timeSec: null, rest: null, notes: null,
       }] }],
     });
     expect(Object.keys(r.days[0])).toEqual(['day', 'areas', 'exercises']);
     expect(Object.keys(r.days[0].exercises[0])).toEqual(
-      ['id', 'name', 'warmup', 'sets', 'reps', 'weightLb', 'timeMin', 'timeSec', 'rest', 'notes']);
+      ['id', 'name', 'warmup', 'kind', 'sets', 'reps', 'weightLb', 'timeMin', 'timeSec', 'rest', 'notes']);
   });
   it('keeps given values', () => {
     const r = parseRoutineConfig(cfg({ days: [day({ exercises: [ex({ warmup: true, sets: 3, rest: '2 min', reps: null })] })] }));
     expect(r.days[0].exercises[0]).toMatchObject({ warmup: true, sets: 3, rest: '2 min', reps: null });
+  });
+  it('keeps kind compound and isolation, and treats null as untagged', () => {
+    const r = parseRoutineConfig(cfg({ days: [day({ exercises: [ex({ kind: 'compound' }), ex({ id: 'd1-b', kind: 'isolation' }), ex({ id: 'd1-c', kind: null })] })] }));
+    expect(r.days[0].exercises.map((e) => e.kind)).toEqual(['compound', 'isolation', null]);
+  });
+  it('rejects other kind values', () => {
+    for (const bad of ['Compound', 'compound ', true, 1]) {
+      expect(errorsOf(cfg({ days: [day({ exercises: [ex({ kind: bad })] })] })))
+        .toContain('days[0].exercises[0].kind: must be compound or isolation');
+    }
+  });
+  const kd = (...xs: Array<[string, Record<string, unknown>]>) =>
+    cfg({ days: [day({ exercises: xs.map(([name, o], i) => ex({ id: `d1-${i}`, name, ...o })) })] });
+  it('rejects a compound after an isolation on the same day', () => {
+    expect(errorsOf(kd(['A', { kind: 'compound' }], ['Flys', { kind: 'isolation' }], ['Push Ups', { kind: 'compound' }])))
+      .toContain('days[0].exercises[2].kind: compound "Push Ups" comes after isolation "Flys"');
+  });
+  it('ignores untagged exercises in the order check but does not let them hide a violation', () => {
+    expect(errorsOf(kd(['A', { kind: 'compound' }], ['Flys', { kind: 'isolation' }], ['U', {}], ['Dips', { kind: 'compound' }])))
+      .toContain('days[0].exercises[3].kind: compound "Dips" comes after isolation "Flys"');
+    expect(() => parseRoutineConfig(kd(['A', { kind: 'compound' }], ['U', {}], ['I', { kind: 'isolation' }]))).not.toThrow();
+  });
+  it('ignores warm-ups in the order check', () => {
+    expect(() => parseRoutineConfig(kd(['W', { warmup: true, kind: 'isolation' }], ['C', { kind: 'compound' }]))).not.toThrow();
+    expect(() => parseRoutineConfig(kd(['C', { kind: 'compound' }], ['I', { kind: 'isolation' }], ['W', { warmup: true, kind: 'compound' }]))).not.toThrow();
+  });
+  it('checks order per day', () => {
+    expect(() => parseRoutineConfig(cfg({ days: [
+      day({ exercises: [ex({ id: 'a', kind: 'isolation' })] }),
+      day({ day: 2, exercises: [ex({ id: 'b', kind: 'compound' })] })] }))).not.toThrow();
+  });
+  it('reports every out-of-order compound with other errors', () => {
+    const errs = errorsOf(kd(['Flys', { kind: 'isolation' }], ['P', { kind: 'compound' }], ['Q', { kind: 'compound' }], ['R', { reps: 'x' }]));
+    expect(errs).toEqual(expect.arrayContaining([
+      'days[0].exercises[1].kind: compound "P" comes after isolation "Flys"',
+      'days[0].exercises[2].kind: compound "Q" comes after isolation "Flys"']));
+    expect(errs.some((e) => e.startsWith('days[0].exercises[3].reps:'))).toBe(true);
   });
   it('rejects a non-object root', () => {
     for (const bad of [null, [], 'x', 3]) expect(errorsOf(bad)).toEqual(['(root): must be an object']);

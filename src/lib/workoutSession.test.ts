@@ -154,7 +154,7 @@ describe('summaries and ordering', () => {
 });
 
 const ex = (id: string, over: Partial<RoutineExercise> = {}): RoutineExercise =>
-  ({ id, name: id, warmup: false, sets: 3, reps: 12, weightLb: 40, timeMin: null, timeSec: null, rest: '2 min', notes: null, ...over });
+  ({ id, name: id, warmup: false, kind: null, sets: 3, reps: 12, weightLb: 40, timeMin: null, timeSec: null, rest: '2 min', notes: null, ...over });
 
 describe('FW helpers', () => {
   it('DRAFT_KEY', () => expect(DRAFT_KEY).toBe('nt-workout-draft'));

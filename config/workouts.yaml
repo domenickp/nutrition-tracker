@@ -9,6 +9,8 @@
 #               that day. A new exercise needs a new id in `d<day>-<slug>` style.
 #     name      Display name.
 #     warmup    true marks a warm-up. It does not reorder anything.
+#     kind      compound or isolation. Optional. On each day, every compound must come before every
+#               isolation (warm-ups and untagged exercises are skipped); the check fails the build otherwise.
 #     sets      Number of sets.
 #     reps      Repetitions per set.
 #     weightLb  Weight in pounds.
