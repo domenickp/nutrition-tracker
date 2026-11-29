@@ -11,6 +11,9 @@
 .wk-ex__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .wk-ex__name { font-size: var(--fs-md); font-weight: 700; overflow-wrap: anywhere; }
 .wk-tag { font-size: var(--fs-sm); background: var(--accent); color: #14211c; border-radius: 99px; padding: 0 var(--sp-2); white-space: nowrap; }
+.wk-ex__tags { display: flex; gap: var(--sp-1); flex-shrink: 0; }
+.wk-tag--compound { background: var(--brand); color: var(--brand-ink); }
+.wk-tag--isolation { background: transparent; color: var(--ink); border: 1.5px solid var(--accent); }
 .wk-target { font-weight: 600; }
 .wk-set { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-2); }
 .wk-set--done { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
