@@ -1,9 +1,9 @@
 // Validates the parsed config/workouts.yaml (contracts §8.7). Pure: no Vite, Node or DOM imports.
-import type { Routine, RoutineDay, RoutineExercise } from './routine';
+import type { ExerciseKind, Routine, RoutineDay, RoutineExercise } from './routine';
 
 const NUM_FIELDS = ['sets', 'reps', 'weightLb', 'timeMin', 'timeSec'] as const;
 const STR_FIELDS = ['rest', 'notes'] as const;
-const EXERCISE_KEYS: string[] = ['id', 'name', 'warmup', ...NUM_FIELDS, ...STR_FIELDS];
+const EXERCISE_KEYS: string[] = ['id', 'name', 'warmup', 'kind', ...NUM_FIELDS, ...STR_FIELDS];
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -40,6 +40,7 @@ export function parseRoutineConfig(data: unknown): Routine {
       if (!nonEmpty(rawDay.areas)) err(`${dp}.areas`, 'must be a non-empty string');
 
       const exercises: RoutineExercise[] = [];
+      const ordering: Array<{ ei: number; name: string; kind: ExerciseKind }> = [];
       if (!Array.isArray(rawDay.exercises)) err(`${dp}.exercises`, 'must be a list');
       else if (rawDay.exercises.length === 0) err(`${dp}.exercises`, 'must not be empty');
       else {
@@ -52,6 +53,10 @@ export function parseRoutineConfig(data: unknown): Routine {
           else seenIds.add(rawEx.id);
           if (!nonEmpty(rawEx.name)) err(`${ep}.name`, 'must be a non-empty string');
           if (rawEx.warmup !== undefined && typeof rawEx.warmup !== 'boolean') err(`${ep}.warmup`, 'must be true or false');
+          let kind: ExerciseKind | null = null;
+          if (rawEx.kind === 'compound' || rawEx.kind === 'isolation') kind = rawEx.kind;
+          else if (rawEx.kind !== undefined && rawEx.kind !== null) err(`${ep}.kind`, 'must be compound or isolation');
+          if (kind && rawEx.warmup !== true) ordering.push({ ei, name: String(rawEx.name ?? ''), kind });
           const num: Record<string, number | null> = {};
           for (const f of NUM_FIELDS) {
             const v = rawEx[f];
@@ -67,11 +72,16 @@ export function parseRoutineConfig(data: unknown): Routine {
             else { err(`${ep}.${f}`, 'must be a string or null'); str[f] = null; }
           }
           exercises.push({
-            id: String(rawEx.id ?? ''), name: String(rawEx.name ?? ''), warmup: rawEx.warmup === true,
+            id: String(rawEx.id ?? ''), name: String(rawEx.name ?? ''), warmup: rawEx.warmup === true, kind,
             sets: num.sets, reps: num.reps, weightLb: num.weightLb, timeMin: num.timeMin, timeSec: num.timeSec,
             rest: str.rest, notes: str.notes,
           });
         });
+      }
+      let firstIsolation: string | null = null;
+      for (const o of ordering) {
+        if (o.kind === 'isolation') firstIsolation ??= o.name;
+        else if (firstIsolation !== null) err(`${dp}.exercises[${o.ei}].kind`, `compound "${o.name}" comes after isolation "${firstIsolation}"${typeof dayNo === 'number' ? ` (day ${dayNo})` : ''}`);
       }
       days.push({ day: typeof dayNo === 'number' ? dayNo : 0, areas: String(rawDay.areas ?? ''), exercises });
     });

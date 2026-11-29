@@ -314,8 +314,9 @@ migration.
 
 ### §8.1 `src/lib/routine.ts` (task nt-7km.1)
 ```ts
+export type ExerciseKind = 'compound' | 'isolation';
 export interface RoutineExercise {
-  id: string; name: string; warmup: boolean; sets: number | null; reps: number | null;
+  id: string; name: string; warmup: boolean; kind: ExerciseKind | null; sets: number | null; reps: number | null;
   weightLb: number | null; timeMin: number | null; timeSec: number | null;
   rest: string | null; notes: string | null;
 }
@@ -428,6 +429,7 @@ days:                      # list order = display order; day numbers unique
       - id: d1-dumbbell-press   # required, non-empty, unique across ALL days; never rename once used
         name: Dumbbell Press    # required, non-empty
         warmup: false           # optional boolean, default false
+        kind: compound          # optional: compound | isolation; default null
         sets: 3                 # optional; sets/reps/weightLb/timeMin/timeSec: number or null, default null
         reps: 12
         weightLb: 45
@@ -442,7 +444,9 @@ export function parseRoutineConfig(data: unknown): Routine;
 //   keys in the §8.1 order). Throws Error whose message lists EVERY problem, one per line,
 //   each prefixed with a path like `days[0].exercises[2].reps`. Rejects: non-object root,
 //   schemaVersion !== 1, unknown keys at any level, wrong types, missing required fields,
-//   empty days/exercises lists, duplicate day numbers, duplicate exercise ids.
+//   empty days/exercises lists, duplicate day numbers, duplicate exercise ids, `kind` other than
+//   compound/isolation, a compound after an isolation on the same day (warm-ups and untagged
+//   exercises ignored).
 ```
 - A Vite plugin (registered in `vite.config.ts`, so Vitest gets it too) handles imports of
   `config/*.yaml`: parse with the `yaml` package, pass through `parseRoutineConfig`, and emit

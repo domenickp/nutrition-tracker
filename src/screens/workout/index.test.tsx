@@ -11,6 +11,7 @@ vi.mock('../../data/api', () => api);
 vi.mock('../../data/workouts', () => wk);
 
 import WorkoutScreen from './index';
+import { ROUTINE, routineDay } from '../../lib/routine';
 
 const lastDay2: WorkoutSession = {
   schemaVersion: 1, id: 'old', day: 2, startedAt: '2026-11-10T15:00:00Z', completedAt: '2026-11-10T16:00:00Z',
@@ -61,7 +62,8 @@ describe('WorkoutScreen', () => {
     expect((within(goblet).getAllByLabelText('Reps')[0] as HTMLInputElement).value).toBe('10');
     expect((within(goblet).getAllByLabelText('Weight (lb)')[0] as HTMLInputElement).value).toBe('50');
     // no previous set 3: falls back to the target
-    expect((within(goblet).getAllByLabelText('Reps')[2] as HTMLInputElement).value).toBe('12');
+    expect((within(goblet).getAllByLabelText('Reps')[2] as HTMLInputElement).value).toBe(
+      String(routineDay(ROUTINE, 2)!.exercises.find((e) => e.id === 'd2-goblet-squat')!.reps));
     expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe('/workout/history');
   });
 

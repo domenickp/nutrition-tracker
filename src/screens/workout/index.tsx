@@ -407,7 +407,10 @@ function ExerciseCard({ ex, rec, lastEntry, onSet, onDone, onAdd, onRemove, onNo
     <section className={`card wk-ex${ex.warmup ? ' wk-ex--warm' : ''}`}>
       <div className="wk-ex__head">
         <h2 className="wk-ex__name">{ex.name}</h2>
-        {ex.warmup && <span className="wk-tag">warm-up</span>}
+        <span className="wk-ex__tags">
+          {ex.warmup && <span className="wk-tag">warm-up</span>}
+          {ex.kind && <span className={`wk-tag wk-tag--${ex.kind}`}>{ex.kind}</span>}
+        </span>
       </div>
       <p className="wk-target">{formatTarget(ex)}</p>
       {ex.notes && <p className="act-note">{ex.notes}</p>}
