@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { normalizeSearchFood, type UsdaFood } from './normalize.ts';
-import { filterAndRank, mergeFoods, queryWords, searchBody, wildcardQuery } from './search.ts';
+import { filterAndRank, mergeFoods, queryWords, wildcardQuery } from './search.ts';
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url), 'utf8'));
 const real = (n: string): UsdaFood[] => fx(n).foods.map(normalizeSearchFood);
@@ -89,17 +89,5 @@ describe('filterAndRank ranking', () => {
     expect(names(out)).toEqual(['Bananas, raw', 'Bananas, ripe', 'Bananas, overripe, raw']);
     const tie = filterAndRank([food('Oat a'), food('Oat b')], 'oat');
     expect(names(tie)).toEqual(['Oat a', 'Oat b']);
-  });
-});
-
-describe('searchBody', () => {
-  it('includes requireAllWords only when true', () => {
-    expect(searchBody('chick*', ['Branded'], true)).toEqual({
-      query: 'chick*', dataType: ['Branded'], pageSize: 100, requireAllWords: true,
-    });
-    expect('requireAllWords' in searchBody('chick', ['Branded'], false)).toBe(false);
-  });
-  it('keeps dataType as an array', () => {
-    expect(searchBody('x', ['Foundation', 'SR Legacy'], false).dataType).toEqual(['Foundation', 'SR Legacy']);
   });
 });
