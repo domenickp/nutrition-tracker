@@ -6,7 +6,7 @@ import { accountIsEmpty, exportMyData, getProfile, importMyData, purgeMyData } f
 import { OWNER_NAME } from '../../lib/appInfo';
 import { BACKUP_TABLES, backupFileName, buildBackup, countRows, parseBackup, prepareImport } from '../../lib/backup';
 import type { BackupFile } from '../../lib/backup';
-import { todayIn } from '../../lib/dates';
+import { deviceTimeZone, todayIn } from '../../lib/dates';
 import { DRAFT_KEY } from '../../lib/workoutSession';
 import { saveJsonFile } from './download';
 import styles from './settings.module.css';
@@ -23,14 +23,13 @@ const TABLE_WORDS: Record<(typeof BACKUP_TABLES)[number], string> = {
   target_suggestions: 'target suggestions',
 };
 
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 /** Export everything and save it as a file. Throws on any failure. */
 async function downloadBackup(): Promise<void> {
   const tables = await exportMyData();
   const profile = await getProfile();
-  const date = todayIn(profile?.timezone ?? browserZone());
+  const date = todayIn(profile?.timezone ?? deviceTimeZone());
   saveJsonFile(backupFileName(date), buildBackup(tables, new Date().toISOString()));
 }
 

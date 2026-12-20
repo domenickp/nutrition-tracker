@@ -12,6 +12,11 @@ export function localDate(iso: string, timeZone: string): string {
   }).format(d);
 }
 
+/** The device's current IANA time zone (falls back to UTC). Follows the device as the user travels. */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}
+
 /** Today's calendar date in the given time zone. `now` is injectable for tests. */
 export function todayIn(timeZone: string, now: Date = new Date()): string {
   return localDate(now.toISOString(), timeZone);

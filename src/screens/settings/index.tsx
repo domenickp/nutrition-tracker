@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Field, Layout, Spinner } from '../../components';
 import { addWeight, getLatestWeight, getProfile, listSuggestionRecords, saveProfile } from '../../data/api';
 import { signOut } from '../../data/auth';
-import { localDate, todayIn } from '../../lib/dates';
+import { deviceTimeZone, localDate, todayIn } from '../../lib/dates';
 import { EVERYDAY_LABEL, EVERYDAY_LEVELS } from '../../lib/activityLevels';
 import type { EverydayActivity, Goal, Profile, ProfileInput, Sex, Units } from '../../lib/types';
 import {
@@ -29,25 +29,12 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-function timeZones(current: string): string[] {
-  let zones: string[] = [];
-  try {
-    zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
-  } catch {
-    zones = [];
-  }
-  if (!zones.includes(current)) zones = [current, ...zones];
-  return zones;
-}
-
 function fmtDate(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(
     new Date(Date.UTC(y, m - 1, d)),
   );
 }
-
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 interface Form {
   birthMonth: string;
@@ -70,7 +57,7 @@ interface Form {
 function emptyForm(): Form {
   return {
     birthMonth: '', birthYear: '', sex: 'male', heightCm: '', heightFt: '', heightIn: '',
-    goal: 'maintain', everydayActivity: 'sedentary', units: 'imperial', timezone: browserZone(), weight: '',
+    goal: 'maintain', everydayActivity: 'sedentary', units: 'imperial', timezone: deviceTimeZone(), weight: '',
     adjust: '', protein: '', fat: '', water: '',
   };
 }
@@ -185,8 +172,6 @@ export default function SettingsScreen() {
       active = false;
     };
   }, [reloadKey]);
-
-  const zones = useMemo(() => timeZones(form.timezone), [form.timezone]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setSaved(false);
@@ -403,12 +388,8 @@ export default function SettingsScreen() {
             </div>
 
             <div className="field">
-              <label className="field__label" htmlFor="tz">Timezone</label>
-              <select id="tz" className="field__input" value={form.timezone} onChange={(e) => set('timezone', e.target.value)}>
-                {zones.map((z) => (
-                  <option key={z} value={z}>{z}</option>
-                ))}
-              </select>
+              <span className="field__label">Time zone</span>
+              <p className="muted">{form.timezone} (follows this device)</p>
             </div>
           </div>
         </Card>

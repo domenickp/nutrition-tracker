@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { addDays, localDate, todayIn } from './dates';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addDays, deviceTimeZone, localDate, todayIn } from './dates';
 
 describe('localDate', () => {
   it('shifts to the previous day in New York', () => {
@@ -40,5 +40,30 @@ describe('addDays', () => {
   it('handles zero and large offsets', () => {
     expect(addDays('2026-11-16', 0)).toBe('2026-11-16');
     expect(addDays('2026-11-16', 365)).toBe('2027-11-16');
+  });
+});
+
+describe('deviceTimeZone', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('returns a zone that todayIn accepts', () => {
+    const zone = deviceTimeZone();
+    expect(typeof zone).toBe('string');
+    expect(todayIn(zone, new Date('2026-12-21T04:30:00Z'))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('falls back to UTC when the zone is unavailable', () => {
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      () => ({ resolvedOptions: () => ({ timeZone: '' }) }) as unknown as Intl.DateTimeFormat,
+    );
+    expect(deviceTimeZone()).toBe('UTC');
+  });
+
+  it('gives different dates for different zones at the same instant', () => {
+    const now = new Date('2026-12-21T04:30:00Z');
+    expect(todayIn('America/New_York', now)).toBe('2026-12-20');
+    expect(todayIn('Europe/London', now)).toBe('2026-12-21');
+    expect(todayIn('Asia/Tokyo', now)).toBe('2026-12-21');
+    expect(todayIn('America/Los_Angeles', now)).toBe('2026-12-20');
   });
 });

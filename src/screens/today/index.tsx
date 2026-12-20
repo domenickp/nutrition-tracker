@@ -15,7 +15,7 @@ import {
   snoozeSuggestion,
   updateFoodLog,
 } from '../../data/api';
-import { addDays, todayIn } from '../../lib/dates';
+import { addDays, deviceTimeZone, todayIn } from '../../lib/dates';
 import { formatAmount, scaleTotals, sumNutrients } from '../../lib/portions';
 import { computeTargets } from '../../lib/targets';
 import type { DayData, FoodLog } from '../../lib/types';
@@ -78,6 +78,22 @@ export default function TodayScreen() {
       .catch((e) => active && setError(errMsg(e)));
     return () => {
       active = false;
+    };
+  }, [paramDate]);
+
+  // Re-resolve "today" when the app returns to the foreground (midnight rollover, time zone change).
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      const t = todayIn(deviceTimeZone());
+      setToday(t);
+      if (!paramDate) setResolvedDate(t);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
     };
   }, [paramDate]);
 
