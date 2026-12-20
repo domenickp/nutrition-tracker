@@ -65,3 +65,12 @@ export function wildcardQuery(q: string): string {
     .map((w) => (/^[\p{L}\p{N}]+$/u.test(w) ? `${w}*` : w))
     .join(' ');
 }
+
+/** JSON body for USDA POST /foods/search. requireAllWords is only present when true. */
+export function searchBody(
+  query: string,
+  dataType: string[],
+  requireAll: boolean,
+): { query: string; dataType: string[]; pageSize: number; requireAllWords?: true } {
+  return { query, dataType, pageSize: 100, ...(requireAll ? { requireAllWords: true as const } : {}) };
+}
