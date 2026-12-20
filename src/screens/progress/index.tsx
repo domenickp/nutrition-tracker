@@ -8,7 +8,7 @@ import {
   loadAnalysisData,
   snoozeSuggestion,
 } from '../../data/api';
-import { localDate, todayIn } from '../../lib/dates';
+import { deviceTimeZone, localDate, todayIn } from '../../lib/dates';
 import type { Goal, Profile, SuggestionRecord, Units } from '../../lib/types';
 import { formatWeight, kgToLb } from '../../lib/units';
 import { analyzeWeight, type Suggestion, type WeightAnalysis } from '../../lib/weightAnalysis';
@@ -55,6 +55,18 @@ export default function ProgressScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [today, setToday] = useState<string | null>(null);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') setToday((prev) => (prev === null ? prev : todayIn(deviceTimeZone())));
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {

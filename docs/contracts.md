@@ -15,7 +15,7 @@ If this file and the design disagree, this file wins, and say so in your report.
 - `src/lib/**` is **pure**: no React, no Supabase, no network, no `Date.now()` without an
   injectable parameter. It must be deterministic and unit-tested.
 - Internal units are metric: kg, cm, ml, g. Convert only at the UI edge with `src/lib/units.ts`.
-- A **date** is a calendar-date string `YYYY-MM-DD` in the profile's IANA `timezone`.
+- A **date** is a calendar-date string `YYYY-MM-DD` in the device's current IANA time zone (the app writes it back to `profiles.timezone` automatically).
   Timestamps are ISO-8601 strings.
 - Domain objects are camelCase (§2). Database columns are snake_case (§6). Only
   `src/data/**` maps between them.
@@ -36,7 +36,7 @@ export interface Profile {
   heightCm: number;
   goal: Goal;
   units: Units;
-  timezone: string;          // IANA, e.g. "America/New_York"
+  timezone: string;          // IANA; the device's current zone, written back automatically
   overrideKcalAdjustPct: number | null;     // e.g. -15 means burn × 0.85
   overrideProteinGPerLb: number | null;
   overrideFatPct: number | null;            // percent of calories, e.g. 30

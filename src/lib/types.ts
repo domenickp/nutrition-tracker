@@ -12,7 +12,7 @@ export interface Profile {
   goal: Goal;
   everydayActivity: EverydayActivity;
   units: Units;
-  timezone: string;          // IANA, e.g. "America/New_York"
+  timezone: string;          // IANA; the device's current zone, written back automatically
   overrideKcalAdjustPct: number | null;     // e.g. -15 means burn × 0.85
   overrideProteinGPerLb: number | null;
   overrideFatPct: number | null;            // percent of calories, e.g. 30

@@ -18,7 +18,7 @@ import type {
   WeighIn,
   WorkoutSummary,
 } from '../lib/types';
-import { addDays } from '../lib/dates';
+import { addDays, deviceTimeZone } from '../lib/dates';
 import { BACKUP_TABLES, type BackupRow, type BackupTable } from '../lib/backup';
 import type { Suggestion } from '../lib/weightAnalysis';
 import type { UsdaFood } from '../../supabase/functions/usda/normalize';
@@ -61,14 +61,26 @@ async function currentUserId(): Promise<string> {
 export async function getProfile(): Promise<Profile | null> {
   const { data, error } = await supabase.from('profiles').select('*').maybeSingle();
   fail(error, 'Could not load profile');
-  return data ? toProfile(data) : null;
+  if (!data) return null;
+  const profile = toProfile(data);
+  // The device's current zone wins; write it back so the stored zone follows the device.
+  const zone = deviceTimeZone();
+  if (profile.timezone !== zone) {
+    profile.timezone = zone;
+    void Promise.resolve(supabase.from('profiles').update({ timezone: zone }).eq('user_id', profile.userId))
+      .then(({ error: e }) => {
+        if (e) console.warn('Could not update profile time zone', e);
+      })
+      .catch((e) => console.warn('Could not update profile time zone', e));
+  }
+  return profile;
 }
 
 export async function saveProfile(p: ProfileInput): Promise<Profile> {
   const userId = await currentUserId();
   const { data, error } = await supabase
     .from('profiles')
-    .upsert({ ...fromProfile(p), user_id: userId }, { onConflict: 'user_id' })
+    .upsert({ ...fromProfile({ ...p, timezone: deviceTimeZone() }), user_id: userId }, { onConflict: 'user_id' })
     .select('*')
     .single();
   fail(error, 'Could not save profile');
