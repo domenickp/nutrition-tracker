@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   listExerciseRules: vi.fn(),
   saveExerciseRules: vi.fn(),
   saveWorkout: vi.fn(),
+  deleteWorkout: vi.fn(),
 }));
 
 vi.mock('../lib/supabase', () => ({
@@ -34,6 +35,7 @@ vi.mock('./api', () => ({
   listExerciseRules: h.listExerciseRules,
   saveExerciseRules: h.saveExerciseRules,
   saveWorkout: h.saveWorkout,
+  deleteWorkout: h.deleteWorkout,
 }));
 
 // saveWorkoutSession validates against the live ROUTINE; the sample was recorded with the reference routine.
@@ -43,7 +45,7 @@ vi.mock('../lib/routine', async (importOriginal) => {
   return { ...orig, ROUTINE: loadReferenceRoutine() };
 });
 
-import { getWorkoutSession, importWorkoutSessions, loadWorkoutData, saveWorkoutSession } from './workouts';
+import { getWorkoutSession, importWorkoutSessions, mergeWorkoutSessions, loadWorkoutData, saveWorkoutSession } from './workouts';
 import type { WorkoutSession } from '../lib/workoutSession';
 
 const sample = (): WorkoutSession =>
@@ -61,6 +63,7 @@ beforeEach(() => {
   h.listExerciseRules.mockReset().mockResolvedValue([]);
   h.saveExerciseRules.mockReset().mockResolvedValue(undefined);
   h.saveWorkout.mockReset().mockResolvedValue('saved');
+  h.deleteWorkout.mockReset().mockResolvedValue(undefined);
 });
 
 describe('loadWorkoutData', () => {
@@ -153,5 +156,42 @@ describe('importWorkoutSessions', () => {
     expect(out.invalid.map((i) => i.index)).toEqual([0, 1]);
     expect(h.saveWorkout).not.toHaveBeenCalled();
     expect(h.saveExerciseRules).not.toHaveBeenCalled();
+  });
+});
+
+describe('mergeWorkoutSessions', () => {
+  const a = () => mk('a', 1, '2026-11-10T14:00:00.000Z', '2026-11-10T15:00:00.000Z');
+  const b = () => mk('b', 1, '2026-11-10T16:00:00.000Z', '2026-11-10T16:30:00.000Z');
+  const c = () => mk('c', 1, '2026-11-10T18:00:00.000Z', '2026-11-10T18:10:00.000Z');
+
+  it('saves the merged session with replace=true, then deletes the other ids', async () => {
+    h.results.push({ data: { raw: b() } }, { data: { raw: a() } }, { data: { raw: c() } });
+    const now = new Date('2026-11-11T12:00:00.000Z');
+    const out = await mergeWorkoutSessions(['b', 'a', 'c'], now);
+    expect(out).toEqual({ id: 'a', date: '2026-11-10' });
+    expect(h.saveWorkout).toHaveBeenCalledTimes(1);
+    const [summary, replace] = h.saveWorkout.mock.calls[0];
+    expect(replace).toBe(true);
+    expect(summary.raw.id).toBe('a');
+    expect(summary.raw.entries[0].sets).toHaveLength(3);
+    expect(summary.raw.savedAt).toBe(now.toISOString());
+    expect(h.deleteWorkout.mock.calls.map((x) => x[0])).toEqual(['b', 'c']);
+    expect(h.saveWorkout.mock.invocationCallOrder[0]).toBeLessThan(h.deleteWorkout.mock.invocationCallOrder[0]);
+    expect(h.saveExerciseRules).not.toHaveBeenCalled();
+  });
+
+  it('rejects workouts from different days without saving or deleting', async () => {
+    h.results.push({ data: { raw: a() } }, { data: { raw: mk('z', 1, '2026-11-12T14:00:00.000Z', null) } });
+    await expect(mergeWorkoutSessions(['a', 'z'])).rejects.toThrow('Only workouts from the same day can be merged');
+    expect(h.saveWorkout).not.toHaveBeenCalled();
+    expect(h.deleteWorkout).not.toHaveBeenCalled();
+  });
+
+  it('requires a profile', async () => {
+    h.getProfile.mockResolvedValue(null);
+    h.results.push({ data: { raw: a() } }, { data: { raw: b() } });
+    await expect(mergeWorkoutSessions(['a', 'b'])).rejects.toThrow(/profile/);
+    expect(h.saveWorkout).not.toHaveBeenCalled();
+    expect(h.deleteWorkout).not.toHaveBeenCalled();
   });
 });

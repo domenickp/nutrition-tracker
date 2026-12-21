@@ -665,3 +665,56 @@ MET.lifting. Direct mode is unchanged.
   decimal, shown only when `liftingMet` is set and liftingH > 0).
 - Activity breakdown table: the lifting row's label shows the day's lifting MET to one decimal
   when lifting hours > 0, e.g. `Weight lifting (5.4 MET)`.
+
+## §12 Merge same-day workouts (nt-jdo, added 2026-12-21)
+
+An accidental tap on Finish splits one workout into two saved sessions. The user can select two
+or more past workouts from the same calendar day on the History screen and merge them into one.
+No migration.
+
+### §12.1 `src/lib/workoutSession.ts` (pure)
+```ts
+export function mergeSessions(sessions: WorkoutSession[], now: Date): WorkoutSession;
+```
+- Throws `Error('Pick at least two workouts to merge')` when fewer than two sessions.
+- Sort by `startedAt` ascending (stable). The result keeps the **first** session's `id`, `day`
+  and `startedAt`, and `schemaVersion: 1`. `savedAt = now.toISOString()`.
+- Duration of a session = `(completedAt ?? savedAt) − startedAt` in ms, floored at 0; 0 when
+  both are missing. `completedAt` of the result = `startedAt + Σ durations` as an ISO string, or
+  `null` when every session has neither `completedAt` nor `savedAt`. (The sum, not the span, so a
+  morning and an evening session don't count the hours between them as lifting time.)
+- `entries`: walk the sorted sessions' entries in order. The first entry for an `exerciseId`
+  sets its position and `name`; later entries with the same `exerciseId` append their sets (in
+  order). Entry `notes` are the non-empty notes joined with `'\n'`, or `null`.
+- `notes`: the sessions' non-empty notes joined with `'\n'`, or `null`.
+- Inputs are not mutated.
+
+```ts
+export function sameLocalDate(sessions: { startedAt: string }[], timeZone: string): boolean;
+```
+True when every `startedAt` falls on the same `localDate` in `timeZone` (from `dates.ts`).
+
+### §12.2 `src/data/workouts.ts`
+```ts
+export function mergeWorkoutSessions(ids: string[], now?: Date): Promise<{ id: string; date: string }>;
+```
+- Load each session with `getWorkoutSession`. Profile required (`'Set up your profile before
+  merging workouts'`). If `!sameLocalDate(sessions, profile.timezone)` throw
+  `Error('Only workouts from the same day can be merged')`.
+- `merged = mergeSessions(sessions, now ?? new Date())`. Validate with `validateSession(merged)`
+  **without** the routine (sessions from different routine days may be merged; the result keeps
+  the first session's day). Analyze with `{ timeZone, rules: await listExerciseRules(), routine:
+  ROUTINE }`, `saveWorkout(summarizeWorkout(a), true)`, then `deleteWorkout(id)` for every other
+  id. Save before delete, so a failure never loses sets. Does not save exercise rules.
+- Returns the merged id and the summary's date.
+
+### §12.3 UI (History, `src/screens/workouthistory/index.tsx`)
+- A **Select** button next to the links (hidden when there are fewer than two workouts). In
+  select mode each row shows a checkbox (label = the row's date and meta text) instead of
+  linking, and a bar shows **Merge N workouts** and **Cancel**.
+- Merge is enabled only with ≥ 2 selected that `sameLocalDate` (profile time zone, falling back
+  to `deviceTimeZone()`). With ≥ 2 selected across days, show `Only workouts from the same day
+  can be merged.` and keep Merge disabled.
+- Merge asks `window.confirm('Merge N workouts into one? This can't be undone.')`, calls
+  `mergeWorkoutSessions`, leaves select mode, reloads the list and shows
+  `Merged into one workout` with a link to the merged session. Errors show in the existing alert.
