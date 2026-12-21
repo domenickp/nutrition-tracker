@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn, computeTargets } from './targets';
+import { LIFTING_SET_MET, MET, ageOn, computeTargets } from './targets';
 import type { DailyActivity, Profile, WorkoutHours } from './types';
 
 const profile: Profile = {
@@ -169,5 +169,44 @@ describe('computeTargets', () => {
     it('null directKcal is 0', () => {
       expect(run({}, { ...direct, directKcal: null }).activityKcal).toBe(0);
     });
+  });
+});
+
+describe('lifting MET per workout (contracts §11.4)', () => {
+  const w = (liftingH: number, liftingMet?: number | null): WorkoutHours =>
+    ({ lightCardioH: 0, strenuousCardioH: 0, liftingH, ...(liftingMet === undefined ? {} : { liftingMet }) });
+  const lifting = (workouts: WorkoutHours[], act: DailyActivity | null = null) =>
+    run({}, act, workouts).breakdown!.lifting;
+
+  it('exports the set METs', () => {
+    expect(LIFTING_SET_MET).toEqual({ warmup: 3.5, isolation: 4.5, compound: 6.0, untagged: 5.0 });
+  });
+  it('null or absent liftingMet counts as 5.0', () => {
+    const base = lifting([w(1)]);
+    expect(base).toMatchObject({ hours: 1, met: MET.lifting });
+    expect(base.kcal).toBeCloseTo(4 * 80, 6);
+    expect(lifting([w(1, null)]).kcal).toBeCloseTo(base.kcal, 6);
+  });
+  it('uses the workout MET', () => {
+    const l = lifting([w(1, 6)]);
+    expect(l.met).toBeCloseTo(6, 6);
+    expect(l.kcal).toBeCloseTo(5 * 80, 6);
+  });
+  it('mixes workouts and manual hours into a weighted MET', () => {
+    // manual 1 h @5, workout 1 h @6, workout 2 h @4.5, null workout 1 h @5
+    const l = lifting([w(1, 6), w(2, 4.5), w(1, null)], hoursAct({ liftingH: 1 }));
+    expect(l.hours).toBeCloseTo(5, 6);
+    expect(l.kcal).toBeCloseTo(80 * (4 * 1 + 5 * 1 + 3.5 * 2 + 4 * 1), 6);
+    expect(l.met).toBeCloseTo((4 + 5 + 7 + 4) / 5 + 1, 6);
+  });
+  it('defaults met to MET.lifting with no hours', () => {
+    expect(lifting([]).met).toBe(MET.lifting);
+    expect(lifting([w(0, 6)]).met).toBe(MET.lifting);
+  });
+  it('does not change lifting hours or water', () => {
+    const a = run({}, null, [w(1, 6)]);
+    const b = run({}, null, [w(1, null)]);
+    expect(a.exerciseH).toBe(b.exerciseH);
+    expect(a.targets.waterMl).toBe(b.targets.waterMl);
   });
 });

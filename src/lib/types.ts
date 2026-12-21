@@ -71,7 +71,13 @@ export interface DailyActivity {
 export type ExerciseCategory = 'light_cardio' | 'strenuous_cardio' | 'lifting';
 export interface ExerciseRule { exerciseId: string; name: string; category: ExerciseCategory }
 
-export interface WorkoutHours { lightCardioH: number; strenuousCardioH: number; liftingH: number }
+export type LiftingType = 'warmup' | 'compound' | 'isolation' | 'untagged';
+
+export interface WorkoutHours {
+  lightCardioH: number; strenuousCardioH: number; liftingH: number;
+  /** Time-weighted MET of the workout's lifting sets; null/absent = MET.lifting (5.0). */
+  liftingMet?: number | null;
+}
 export interface WorkoutSummary extends WorkoutHours {
   id: string;                // the workout's own id from its JSON
   date: string;

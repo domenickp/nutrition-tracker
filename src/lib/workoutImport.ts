@@ -1,5 +1,7 @@
 import { localDate } from './dates';
-import type { ExerciseCategory, ExerciseRule, WorkoutSummary } from './types';
+import type { Routine } from './routine';
+import { LIFTING_SET_MET } from './targets';
+import type { ExerciseCategory, ExerciseRule, LiftingType, WorkoutSummary } from './types';
 
 export type ParseResult = { ok: true; workouts: unknown[] } | { ok: false; error: string };
 
@@ -10,6 +12,9 @@ export interface ExerciseAnalysis {
   source: 'rule-id' | 'rule-name' | 'guess';
   timedMin: number;
   doneSets: number;
+  liftingType: LiftingType;
+  /** One per done set: timeMin + timeSec/60 when either is set, else null. */
+  doneSetMins: (number | null)[];
 }
 
 export interface WorkoutAnalysis {
@@ -75,7 +80,7 @@ function num(v: unknown): number {
 
 export function analyzeWorkout(
   raw: unknown,
-  opts: { timeZone: string; rules: ExerciseRule[] },
+  opts: { timeZone: string; rules: ExerciseRule[]; routine?: Routine },
 ): WorkoutAnalysis {
   const w = raw as Obj;
   const startedAt = w.startedAt as string;
@@ -91,6 +96,13 @@ export function analyzeWorkout(
   for (const r of opts.rules) {
     byId.set(r.exerciseId, r);
     byName.set(normalizeName(r.name), r);
+  }
+
+  const typeById = new Map<string, LiftingType>();
+  for (const day of opts.routine?.days ?? []) {
+    for (const ex of day.exercises) {
+      typeById.set(ex.id, ex.warmup ? 'warmup' : (ex.kind ?? 'untagged'));
+    }
   }
 
   const exercises: ExerciseAnalysis[] = (w.entries as unknown[]).map((e) => {
@@ -123,7 +135,11 @@ export function analyzeWorkout(
         allTimed && CARDIO_KEYWORDS.some((k) => norm.includes(k)) ? 'light_cardio' : 'lifting';
       source = 'guess';
     }
-    return { exerciseId, name, category, source, timedMin, doneSets: sets.length };
+    const doneSetMins = sets.map((s) =>
+      unused(s.timeMin) && unused(s.timeSec) ? null : num(s.timeMin) + num(s.timeSec) / 60,
+    );
+    const liftingType = typeById.get(exerciseId) ?? 'untagged';
+    return { exerciseId, name, category, source, timedMin, doneSets: sets.length, liftingType, doneSetMins };
   });
 
   return {
@@ -158,8 +174,46 @@ export function summarizeWorkout(
     lightCardioH: light / 60,
     strenuousCardioH: strenuous / 60,
     liftingH,
+    liftingMet: liftingMetOf(a, liftingH * 60, overrides?.categories),
     raw: a.raw,
   };
+}
+
+/** Time-weighted MET of the done lifting sets (contracts §11.3); null when there is nothing to weight. */
+function liftingMetOf(
+  a: WorkoutAnalysis,
+  liftingMin: number,
+  categories?: Record<string, ExerciseCategory>,
+): number | null {
+  if (liftingMin <= 0) return null;
+  const timed: { type: LiftingType; min: number }[] = [];
+  const untimed: LiftingType[] = [];
+  for (const ex of a.exercises) {
+    if ((categories?.[ex.exerciseId] ?? ex.category) !== 'lifting') continue;
+    for (const m of ex.doneSetMins) {
+      if (m == null) untimed.push(ex.liftingType);
+      else timed.push({ type: ex.liftingType, min: m });
+    }
+  }
+  if (timed.length + untimed.length === 0) return null;
+  const T = timed.reduce((s, t) => s + t.min, 0);
+  let scale = 1;
+  if (T > liftingMin || (untimed.length === 0 && T > 0)) scale = liftingMin / T;
+  let metMin = 0;
+  let used = 0;
+  for (const t of timed) {
+    metMin += LIFTING_SET_MET[t.type] * t.min * scale;
+    used += t.min * scale;
+  }
+  if (untimed.length > 0) {
+    const each = Math.max(0, liftingMin - T * scale) / untimed.length;
+    for (const type of untimed) {
+      metMin += LIFTING_SET_MET[type] * each;
+      used += each;
+    }
+  }
+  // All timed sets of zero length leave nothing to weight.
+  return used > 0 ? metMin / liftingMin : null;
 }
 
 export function rulesFromAnalysis(

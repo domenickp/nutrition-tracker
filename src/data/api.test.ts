@@ -267,7 +267,7 @@ describe('loadAnalysisData', () => {
     queue('daily_activity', {
       data: [{ date: '2026-11-03', mode: 'direct', direct_kcal: '400', sedentary_h: 0, light_cardio_h: 0, strenuous_cardio_h: 0, lifting_h: 0 }],
     });
-    queue('workouts', { data: [{ date: '2026-11-04', light_cardio_h: '0.5', strenuous_cardio_h: 0, lifting_h: '1' }] });
+    queue('workouts', { data: [{ date: '2026-11-04', light_cardio_h: '0.5', strenuous_cardio_h: 0, lifting_h: '1' }, { date: '2026-11-04', light_cardio_h: 0, strenuous_cardio_h: 0, lifting_h: '0.5', lifting_met: '5.4' }] });
     const r = await loadAnalysisData('2026-11-22');
     expect(r.profile.heightCm).toBe(180);
     expect(r.weighIns).toEqual([{ date: '2026-11-10', kg: 80.5 }, { date: '2026-11-22', kg: 80 }]);
@@ -278,7 +278,10 @@ describe('loadAnalysisData', () => {
     expect(r.days[0].proteinG).toBeNull();
     expect(r.days[2]).toMatchObject({ date: '2026-11-03', intakeKcal: 750.5, proteinG: 40 });
     expect(r.days[2].activity?.directKcal).toBe(400);
-    expect(r.days[3].workouts).toEqual([{ lightCardioH: 0.5, strenuousCardioH: 0, liftingH: 1 }]);
+    expect(r.days[3].workouts).toEqual([
+      { lightCardioH: 0.5, strenuousCardioH: 0, liftingH: 1, liftingMet: null },
+      { lightCardioH: 0, strenuousCardioH: 0, liftingH: 0.5, liftingMet: 5.4 },
+    ]);
     expect(r.days[4].workouts).toEqual([]);
     for (const t of ['food_logs', 'daily_activity', 'workouts']) {
       const c = callsOn(t)[0];
