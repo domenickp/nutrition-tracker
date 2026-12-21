@@ -348,6 +348,7 @@ export default function TodayScreen() {
               <ProgressBar
                 label="Water"
                 unit={waterUnit}
+                kind="floor"
                 value={toDisplay(waterMl)}
                 target={toDisplay(calc.targets.waterMl)}
               />
