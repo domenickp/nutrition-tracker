@@ -3,14 +3,16 @@ import { supabase } from '../lib/supabase';
 import { analyzeWorkout, rulesFromAnalysis, summarizeWorkout } from '../lib/workoutImport';
 import { ROUTINE } from '../lib/routine';
 import {
+  mergeSessions,
   normalizeSession,
+  sameLocalDate,
   summarizeSession,
   validateSession,
   type SessionSummary,
   type WorkoutSession,
 } from '../lib/workoutSession';
 import type { ExerciseRule } from '../lib/types';
-import { getProfile, listExerciseRules, saveExerciseRules, saveWorkout } from './api';
+import { deleteWorkout, getProfile, listExerciseRules, saveExerciseRules, saveWorkout } from './api';
 
 const RECENT_LIMIT = 20;
 const PER_DAY_LIMIT = 10;
@@ -112,4 +114,30 @@ export async function importWorkoutSessions(raws: unknown[]): Promise<{
   }
   if (learned.size) await saveExerciseRules([...learned.values()]);
   return result;
+}
+
+/** Merge same-day sessions into the earliest one (contracts §12.2). Saves before deleting. */
+export async function mergeWorkoutSessions(
+  ids: string[],
+  now?: Date,
+): Promise<{ id: string; date: string }> {
+  const sessions: WorkoutSession[] = [];
+  for (const id of ids) sessions.push(await getWorkoutSession(id));
+  const profile = await getProfile();
+  if (!profile) throw new Error('Set up your profile before merging workouts');
+  if (!sameLocalDate(sessions, profile.timezone)) {
+    throw new Error('Only workouts from the same day can be merged');
+  }
+  const merged = mergeSessions(sessions, now ?? new Date());
+  const errors = validateSession(merged);
+  if (errors.length) throw new Error('Invalid session: ' + errors.join('; '));
+  const analysis = analyzeWorkout(merged, {
+    timeZone: profile.timezone,
+    rules: await listExerciseRules(),
+    routine: ROUTINE,
+  });
+  const summary = summarizeWorkout(analysis);
+  await saveWorkout(summary, true);
+  for (const id of ids) if (id !== merged.id) await deleteWorkout(id);
+  return { id: merged.id, date: summary.date };
 }

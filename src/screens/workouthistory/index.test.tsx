@@ -8,6 +8,7 @@ const wk = vi.hoisted(() => ({
   loadWorkoutData: vi.fn(),
   getWorkoutSession: vi.fn(),
   importWorkoutSessions: vi.fn(),
+  mergeWorkoutSessions: vi.fn(),
 }));
 vi.mock('../../data/api', () => api);
 vi.mock('../../data/workouts', () => wk);
@@ -64,6 +65,83 @@ describe('history', () => {
     expect(await screen.findByText('boom')).toBeTruthy();
     fireEvent.click(screen.getByText('Retry'));
     expect(await screen.findByText(/No workouts yet/)).toBeTruthy();
+  });
+});
+
+describe('merge', () => {
+  const rows = (second = '2026-11-16T15:00:00Z') => ({
+    lastByDay: {},
+    recent: [
+      { id: 'a', day: 1, startedAt: '2026-11-16T10:00:00Z', completedAt: '2026-11-16T11:00:00Z', exerciseCount: 3, setsDone: 9 },
+      { id: 'b', day: 1, startedAt: second, completedAt: null, exerciseCount: 1, setsDone: 1 },
+    ],
+  });
+  const mergeBtn = () => screen.getByRole('button', { name: /^Merge \d+ workouts$/ }) as HTMLButtonElement;
+
+  it('Select toggles checkboxes in place of links', async () => {
+    wk.loadWorkoutData.mockResolvedValue(rows());
+    app('/workout/history');
+    fireEvent.click(await screen.findByText('Select'));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.queryByText(/Day 1 · Chest, Triceps · 9 sets/)?.closest('a')).toBeNull();
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.getByText(/Day 1 · Chest, Triceps · 9 sets/).closest('a')).toBeTruthy();
+  });
+
+  it('hides Select with fewer than two workouts', async () => {
+    wk.loadWorkoutData.mockResolvedValue({ lastByDay: {}, recent: [rows().recent[0]] });
+    app('/workout/history');
+    await screen.findByText(/Day 1 · Chest, Triceps/);
+    expect(screen.queryByText('Select')).toBeNull();
+  });
+
+  it('keeps Merge disabled with one selected', async () => {
+    wk.loadWorkoutData.mockResolvedValue(rows());
+    app('/workout/history');
+    fireEvent.click(await screen.findByText('Select'));
+    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    expect(mergeBtn().disabled).toBe(true);
+    expect(mergeBtn().textContent).toBe('Merge 1 workouts');
+  });
+
+  it('blocks a cross-day selection with a message', async () => {
+    wk.loadWorkoutData.mockResolvedValue(rows('2026-11-17T15:00:00Z'));
+    app('/workout/history');
+    fireEvent.click(await screen.findByText('Select'));
+    screen.getAllByRole('checkbox').forEach((c) => fireEvent.click(c));
+    expect(screen.getByText('Only workouts from the same day can be merged.')).toBeTruthy();
+    expect(mergeBtn().disabled).toBe(true);
+  });
+
+  it('confirms, merges, reloads and links to the merged session', async () => {
+    wk.loadWorkoutData.mockResolvedValue(rows());
+    wk.mergeWorkoutSessions.mockResolvedValue({ id: 'a', date: '2026-11-16' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    app('/workout/history');
+    fireEvent.click(await screen.findByText('Select'));
+    screen.getAllByRole('checkbox').forEach((c) => fireEvent.click(c));
+    expect(mergeBtn().disabled).toBe(false);
+    fireEvent.click(mergeBtn());
+    expect(await screen.findByText(/Merged into one workout/)).toBeTruthy();
+    expect(confirm).toHaveBeenCalledWith("Merge 2 workouts into one? This can't be undone.");
+    expect(wk.mergeWorkoutSessions).toHaveBeenCalledWith(['a', 'b']);
+    expect(screen.getByText('View workout').getAttribute('href')).toBe('/workout/history/a');
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(wk.loadWorkoutData).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
+  });
+
+  it('does nothing when the confirmation is cancelled', async () => {
+    wk.loadWorkoutData.mockResolvedValue(rows());
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    app('/workout/history');
+    fireEvent.click(await screen.findByText('Select'));
+    screen.getAllByRole('checkbox').forEach((c) => fireEvent.click(c));
+    fireEvent.click(mergeBtn());
+    expect(wk.mergeWorkoutSessions).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    confirm.mockRestore();
   });
 });
 
