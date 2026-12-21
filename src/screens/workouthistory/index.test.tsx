@@ -76,7 +76,7 @@ describe('merge', () => {
       { id: 'b', day: 1, startedAt: second, completedAt: null, exerciseCount: 1, setsDone: 1 },
     ],
   });
-  const mergeBtn = () => screen.getByRole('button', { name: /^Merge \d+ workouts$/ }) as HTMLButtonElement;
+  const mergeBtn = () => screen.getByRole('button', { name: /^Merge \d+ workouts?$/ }) as HTMLButtonElement;
 
   it('Select toggles checkboxes in place of links', async () => {
     wk.loadWorkoutData.mockResolvedValue(rows());
@@ -102,7 +102,7 @@ describe('merge', () => {
     fireEvent.click(await screen.findByText('Select'));
     fireEvent.click(screen.getAllByRole('checkbox')[0]);
     expect(mergeBtn().disabled).toBe(true);
-    expect(mergeBtn().textContent).toBe('Merge 1 workouts');
+    expect(mergeBtn().textContent).toBe('Merge 1 workout');
   });
 
   it('blocks a cross-day selection with a message', async () => {

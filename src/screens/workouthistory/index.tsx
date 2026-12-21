@@ -73,7 +73,7 @@ export default function WorkoutHistoryScreen() {
       )}
       {selecting && (
         <div className="wh-bar">
-          <Button disabled={!canMerge} onClick={merge}>{`Merge ${chosen.length} workouts`}</Button>
+          <Button disabled={!canMerge} onClick={merge}>{`Merge ${chosen.length} ${chosen.length === 1 ? 'workout' : 'workouts'}`}</Button>
           <Button variant="secondary" onClick={stopSelecting}>Cancel</Button>
           {chosen.length >= 2 && !sameDay && (
             <p className="field__error">Only workouts from the same day can be merged.</p>
