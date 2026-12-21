@@ -607,3 +607,61 @@ anon`; `grant execute ... to authenticated`.
 `src/lib/appInfo.ts`: `export const OWNER_NAME = 'Domenick';`. Settings "Your data" section
 per the design; the delete message text exactly as the design states, owner name from
 `OWNER_NAME`.
+
+## §11 Per-set lifting calories (nt-98p, added 2026-12-21)
+
+Lifting calories come from each done set, rated by exercise type. Cardio stays time-based.
+Lifting hours (and so water) are unchanged. Past workouts are not recalculated.
+
+### §11.1 Constants (`src/lib/targets.ts`)
+```ts
+export type LiftingType = 'warmup' | 'compound' | 'isolation' | 'untagged';
+export const LIFTING_SET_MET: Record<LiftingType, number> = { warmup: 3.5, isolation: 4.5, compound: 6.0, untagged: 5.0 };
+```
+`MET.lifting` (5.0) stays: it is used for manually entered lifting hours and for any workout
+whose `liftingMet` is null or absent.
+
+### §11.2 Types (`src/lib/types.ts`)
+```ts
+export interface WorkoutHours {
+  lightCardioH: number; strenuousCardioH: number; liftingH: number;
+  /** Time-weighted MET of the workout's lifting sets; null/absent = MET.lifting (5.0). */
+  liftingMet?: number | null;
+}
+```
+
+### §11.3 `src/lib/workoutImport.ts`
+- `analyzeWorkout(raw, opts: { timeZone; rules; routine?: Routine })`. `ExerciseAnalysis` gains
+  `liftingType: LiftingType` and `doneSetMins: (number | null)[]` (one per done set: its
+  timeMin + timeSec/60 when either is set, else null).
+- `liftingType`: look up `exerciseId` in `opts.routine` (all days). `warmup: true` → `'warmup'`;
+  else `kind` → `'compound'`/`'isolation'`; else (not found or no kind) → `'untagged'`. With
+  no routine, every exercise is `'untagged'`.
+- `summarizeWorkout` adds `liftingMet: number | null` to the summary:
+  1. Lifting sets = done sets of exercises whose effective category (after overrides) is
+     `'lifting'`. Lifting minutes L = liftingH × 60 (as today).
+  2. If L ≤ 0 or there are no lifting sets → `liftingMet = null`.
+  3. Timed sets keep their minutes; if their total T exceeds L, scale them by L / T. The
+     remaining L − T (floored at 0) is shared equally among untimed sets. If every set is
+     timed and T < L, scale the timed sets up by L / T so set minutes always sum to L.
+  4. `liftingMet = Σ(LIFTING_SET_MET[type] × setMin) / L`, unrounded.
+
+### §11.4 `src/lib/targets.ts` `computeTargets`
+Lifting part in hours mode: `hours` = manual liftingH + Σ workout liftingH (unchanged);
+`kcal` = (MET.lifting − 1) × kg × manual liftingH + Σ (met_w − 1) × kg × liftingH_w where
+met_w = `liftingMet ?? MET.lifting`; `met` = kcal / (kg × hours) + 1 when hours > 0, else
+MET.lifting. Direct mode is unchanged.
+
+### §11.5 Data
+- Migration `supabase/migrations/20261221000000_workout_lifting_met.sql`: `alter table
+  public.workouts add column lifting_met numeric check (lifting_met is null or lifting_met > 0);`
+  Nullable, no default, no backfill. Must be applied before the app change ships.
+- `mappers.ts`: `toWorkout` reads `lifting_met` (null when missing); `fromWorkout` writes it.
+- `api.ts` analysis query selects `lifting_met` and passes `liftingMet` into each day's workouts.
+- All `analyzeWorkout` callers pass `routine: ROUTINE`.
+
+### §11.6 UI
+- Activity screen, imported workout row: `Cardio N min · Lifting N min · 5.4 MET` (MET to one
+  decimal, shown only when `liftingMet` is set and liftingH > 0).
+- Activity breakdown table: the lifting row's label shows the day's lifting MET to one decimal
+  when lifting hours > 0, e.g. `Weight lifting (5.4 MET)`.
