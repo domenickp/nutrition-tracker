@@ -1,4 +1,5 @@
 // Workout session logic (contracts §8.2). Pure port of FatherWorkout's Lib.js and FW module.
+import { localDate } from './dates';
 import type { Routine, RoutineExercise } from './routine';
 
 export interface SessionSet { reps: number | null; weightLb: number | null; timeMin: number | null; timeSec: number | null; done: boolean }
@@ -331,4 +332,65 @@ export function formatSessionDate(iso: string, timeZone?: string): string {
   const tz = timeZone ? { timeZone } : {};
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...tz }) + ' · ' +
     d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', ...tz });
+}
+
+function joinNotes(notes: (string | null | undefined)[]): string | null {
+  const parts = notes.filter((n): n is string => typeof n === 'string' && n !== '');
+  return parts.length ? parts.join('\n') : null;
+}
+
+/** Merge same-day sessions into one (contracts §12.1). Does not mutate its inputs. */
+export function mergeSessions(sessions: WorkoutSession[], now: Date): WorkoutSession {
+  if (sessions.length < 2) throw new Error('Pick at least two workouts to merge');
+  const sorted = [...sessions].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+  const first = sorted[0];
+
+  let total = 0;
+  let anyEnd = false;
+  for (const s of sorted) {
+    const end = s.completedAt ?? s.savedAt;
+    if (!end) continue;
+    anyEnd = true;
+    total += Math.max(0, Date.parse(end) - Date.parse(s.startedAt));
+  }
+
+  const entries: SessionEntry[] = [];
+  const byId = new Map<string, { entry: SessionEntry; notes: (string | null | undefined)[] }>();
+  for (const s of sorted) {
+    for (const e of s.entries) {
+      const found = byId.get(e.exerciseId);
+      if (found) {
+        found.entry.sets.push(...e.sets.map((st) => ({ ...st })));
+        found.notes.push(e.notes);
+        found.entry.notes = joinNotes(found.notes);
+      } else {
+        const entry: SessionEntry = {
+          exerciseId: e.exerciseId,
+          name: e.name,
+          sets: e.sets.map((st) => ({ ...st })),
+          notes: joinNotes([e.notes]),
+        };
+        byId.set(e.exerciseId, { entry, notes: [e.notes] });
+        entries.push(entry);
+      }
+    }
+  }
+
+  return {
+    schemaVersion: 1,
+    id: first.id,
+    day: first.day,
+    startedAt: first.startedAt,
+    completedAt: anyEnd ? new Date(Date.parse(first.startedAt) + total).toISOString() : null,
+    entries,
+    notes: joinNotes(sorted.map((s) => s.notes)),
+    savedAt: now.toISOString(),
+  };
+}
+
+/** True when every session started on the same calendar date in `timeZone` (contracts §12.1). */
+export function sameLocalDate(sessions: { startedAt: string }[], timeZone: string): boolean {
+  if (sessions.length === 0) return true;
+  const d = localDate(sessions[0].startedAt, timeZone);
+  return sessions.every((s) => localDate(s.startedAt, timeZone) === d);
 }

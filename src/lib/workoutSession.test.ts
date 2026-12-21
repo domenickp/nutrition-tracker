@@ -4,7 +4,7 @@ import { loadReferenceRoutine } from '../test/referenceRoutine';
 import { ROUTINE, type Routine, type RoutineExercise } from './routine';
 import {
   buildSession, countDone, defaultDay, DRAFT_KEY, formatClock, formatLastTime, formatNum,
-  formatSessionDate, formatTarget, initialSets, isSeconds, isTimed, latestCompletedByDay,
+  formatSessionDate, mergeSessions, sameLocalDate, formatTarget, initialSets, isSeconds, isTimed, latestCompletedByDay,
   newSetFor, normalizeSession, parseRestSeconds, removeSetAt, sortSessionsNewestFirst,
   summarizeSession, toNum, validateSession, type SessionSet, type WorkoutSession,
 } from './workoutSession';
@@ -361,5 +361,77 @@ describe('small formatters', () => {
     const ny = formatSessionDate('2026-11-16T03:16:44.642Z', 'America/New_York');
     expect(ny).toContain('Sun');
     expect(formatSessionDate('garbage')).toBe('garbage');
+  });
+});
+
+describe('mergeSessions', () => {
+  const set = (reps: number): SessionSet => ({ reps, weightLb: 10, timeMin: null, timeSec: null, done: true });
+  const sess = (id: string, startedAt: string, completedAt: string | null, over: Partial<WorkoutSession> = {}): WorkoutSession => ({
+    schemaVersion: 1, id, day: 1, startedAt, completedAt, notes: null,
+    entries: [{ exerciseId: 'x', name: 'X', notes: null, sets: [set(1)] }],
+    ...over,
+  });
+  const now = new Date('2026-12-21T12:00:00.000Z');
+  const a = () => sess('a', '2026-12-21T10:00:00.000Z', '2026-12-21T10:30:00.000Z');
+  const b = () => sess('b', '2026-12-21T14:00:00.000Z', '2026-12-21T14:20:00.000Z', { day: 2 });
+
+  it('throws with fewer than two sessions', () => {
+    expect(() => mergeSessions([a()], now)).toThrow('Pick at least two workouts to merge');
+    expect(() => mergeSessions([], now)).toThrow('Pick at least two workouts to merge');
+  });
+
+  it('sorts by startedAt and takes id/day/startedAt from the earliest', () => {
+    const m = mergeSessions([b(), a()], now);
+    expect(m).toMatchObject({ schemaVersion: 1, id: 'a', day: 1, startedAt: '2026-12-21T10:00:00.000Z', savedAt: now.toISOString() });
+  });
+
+  it('combines same-exercise sets in order, keeping first position and name', () => {
+    const s1 = sess('a', '2026-12-21T10:00:00.000Z', null, { entries: [
+      { exerciseId: 'x', name: 'First', notes: 'n1', sets: [set(1)] },
+      { exerciseId: 'y', name: 'Y', notes: null, sets: [set(5)] },
+    ] });
+    const s2 = sess('b', '2026-12-21T11:00:00.000Z', null, { entries: [
+      { exerciseId: 'z', name: 'Z', notes: null, sets: [set(6)] },
+      { exerciseId: 'x', name: 'Renamed', notes: 'n2', sets: [set(2), set(3)] },
+    ] });
+    const m = mergeSessions([s2, s1], now);
+    expect(m.entries.map((e) => e.exerciseId)).toEqual(['x', 'y', 'z']);
+    expect(m.entries[0].name).toBe('First');
+    expect(m.entries[0].sets.map((s) => s.reps)).toEqual([1, 2, 3]);
+    expect(m.entries[0].notes).toBe('n1\nn2');
+    expect(m.entries[1].notes).toBeNull();
+  });
+
+  it('joins non-empty notes or gives null', () => {
+    expect(mergeSessions([a(), b()], now).notes).toBeNull();
+    const m = mergeSessions([sess('a', '2026-12-21T10:00:00.000Z', null, { notes: 'one' }), sess('b', '2026-12-21T11:00:00.000Z', null, { notes: '' }), sess('c', '2026-12-21T12:00:00.000Z', null, { notes: 'three' })], now);
+    expect(m.notes).toBe('one\nthree');
+  });
+
+  it('completedAt is start plus the sum of durations', () => {
+    expect(mergeSessions([a(), b()], now).completedAt).toBe('2026-12-21T10:50:00.000Z');
+  });
+
+  it('falls back to savedAt and handles all-missing', () => {
+    const saved = sess('b', '2026-12-21T14:00:00.000Z', null, { savedAt: '2026-12-21T14:10:00.000Z' });
+    expect(mergeSessions([a(), saved], now).completedAt).toBe('2026-12-21T10:40:00.000Z');
+    const none1 = sess('a', '2026-12-21T10:00:00.000Z', null);
+    const none2 = sess('b', '2026-12-21T14:00:00.000Z', null);
+    expect(mergeSessions([none1, none2], now).completedAt).toBeNull();
+  });
+
+  it('does not mutate inputs', () => {
+    const inputs = [b(), a()];
+    const copy = JSON.parse(JSON.stringify(inputs));
+    mergeSessions(inputs, now);
+    expect(inputs).toEqual(copy);
+  });
+});
+
+describe('sameLocalDate', () => {
+  it('compares dates in the given time zone', () => {
+    const ss = [{ startedAt: '2026-12-21T04:30:00Z' }, { startedAt: '2026-12-21T06:00:00Z' }];
+    expect(sameLocalDate(ss, 'America/New_York')).toBe(false);
+    expect(sameLocalDate(ss, 'UTC')).toBe(true);
   });
 });
