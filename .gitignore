@@ -19,6 +19,8 @@
 .beads/*.db
 .beads/*.db-shm
 .beads/*.db-wal
+.beads/dolt-server-config.yaml
+.beads.gate.lock
 .dolt/
 # --- END PORTABLE BEADS (agentic-kit) ---
 
