@@ -14,6 +14,7 @@
   --warn: #b4410f;
   --warn-bg: #fbe9df;
   --focus: #1b6fd1;
+  --met: #1f6fd0; /* a floor target (protein) reached */
   --shadow: 0 1px 2px rgb(20 33 28 / 0.08), 0 4px 14px rgb(20 33 28 / 0.06);
 
   --font: ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -52,6 +53,7 @@
     --warn: #ff9a6b;
     --warn-bg: #3a2218;
     --focus: #7db4ff;
+    --met: #6aa8ff;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }

@@ -342,7 +342,7 @@ export default function TodayScreen() {
           <Card title="Remaining">
             <div className="stack">
               <ProgressBar label="Calories" unit="kcal" value={eaten.kcal} target={calc.targets.kcal} />
-              <ProgressBar label="Protein" unit="g" value={eaten.proteinG} target={calc.targets.proteinG} />
+              <ProgressBar label="Protein" unit="g" kind="floor" value={eaten.proteinG} target={calc.targets.proteinG} />
               <ProgressBar label="Carbs" unit="g" value={eaten.carbsG} target={calc.targets.carbsG} />
               <ProgressBar label="Fat" unit="g" value={eaten.fatG} target={calc.targets.fatG} />
               <ProgressBar
