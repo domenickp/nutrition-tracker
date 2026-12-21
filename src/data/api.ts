@@ -149,7 +149,7 @@ export async function loadAnalysisData(
     supabase.from('daily_activity').select('*').gte('date', from).lte('date', to),
     supabase
       .from('workouts')
-      .select('date, light_cardio_h, strenuous_cardio_h, lifting_h')
+      .select('date, light_cardio_h, strenuous_cardio_h, lifting_h, lifting_met')
       .gte('date', from)
       .lte('date', to)
       .not('completed_at', 'is', null),
@@ -176,6 +176,7 @@ export async function loadAnalysisData(
       lightCardioH: Number(r.light_cardio_h),
       strenuousCardioH: Number(r.strenuous_cardio_h),
       liftingH: Number(r.lifting_h),
+      liftingMet: r.lifting_met == null ? null : Number(r.lifting_met),
     });
     workouts.set(r.date, list);
   }

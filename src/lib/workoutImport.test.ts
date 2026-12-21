@@ -169,3 +169,91 @@ describe('overrides and rules', () => {
     expect(rulesFromAnalysis(a, { 'x-bike': 'lifting' })[0].category).toBe('lifting');
   });
 });
+
+describe('lifting type and liftingMet (contracts §11)', () => {
+  const ex = (id: string, over: Record<string, unknown>) => ({
+    id, name: id, warmup: false, kind: null, sets: null, reps: null, weightLb: null,
+    timeMin: null, timeSec: null, rest: null, notes: null, ...over,
+  });
+  const routine = {
+    schemaVersion: 1 as const,
+    days: [
+      { day: 1, areas: 'a', exercises: [ex('wu', { warmup: true, kind: 'compound' }), ex('sq', { kind: 'compound' })] },
+      { day: 2, areas: 'b', exercises: [ex('curl', { kind: 'isolation' }), ex('plain', {})] },
+    ],
+  };
+  const sets = (n: number, over: Record<string, unknown> = {}) =>
+    Array.from({ length: n }, () => ({ done: true, reps: 8, weightLb: 50, ...over }));
+  const lift = (id: string, n: number, over: Record<string, unknown> = {}) => ({
+    name: id, exerciseId: id, sets: sets(n, over),
+  });
+  const an = (entries: unknown[], withRoutine = true) =>
+    analyzeWorkout(mk({}, entries), { timeZone: NY, rules: [], routine: withRoutine ? routine : undefined });
+
+  it('derives liftingType from the routine across days', () => {
+    const a = an([lift('wu', 1), lift('sq', 1), lift('curl', 1), lift('plain', 1), lift('zzz', 1)]);
+    expect(a.exercises.map((e) => e.liftingType)).toEqual(['warmup', 'compound', 'isolation', 'untagged', 'untagged']);
+  });
+  it('is untagged without a routine', () => {
+    expect(an([lift('sq', 1)], false).exercises[0].liftingType).toBe('untagged');
+  });
+  it('reports doneSetMins per done set', () => {
+    const a = an([{ name: 'sq', exerciseId: 'sq', sets: [
+      { done: true, reps: 5 }, { done: true, timeMin: 1, timeSec: 30 }, { done: false, timeMin: 9 },
+    ] }]);
+    expect(a.exercises[0].doneSetMins).toEqual([null, 1.5]);
+  });
+  it('weights compound above isolation for the same length', () => {
+    const c = summarizeWorkout(an([lift('sq', 6)])).liftingMet!;
+    const i = summarizeWorkout(an([lift('curl', 6)])).liftingMet!;
+    expect(c).toBeCloseTo(6.0, 6);
+    expect(i).toBeCloseTo(4.5, 6);
+    expect(c).toBeGreaterThan(i);
+  });
+  it('mixes warm-up sets in by set count', () => {
+    const m = summarizeWorkout(an([lift('wu', 2), lift('sq', 2)])).liftingMet!;
+    expect(m).toBeCloseTo((3.5 + 6.0) / 2, 6);
+    expect(m).toBeGreaterThanOrEqual(3.5);
+    expect(m).toBeLessThanOrEqual(6.0);
+  });
+  it('keeps timed set minutes and shares the rest among untimed sets', () => {
+    // 60 min of lifting: one 30 min compound set, three untimed isolation sets share 30 min.
+    const a = an([
+      { name: 'sq', exerciseId: 'sq', sets: [{ done: true, timeMin: 30 }] },
+      lift('curl', 3),
+    ]);
+    expect(summarizeWorkout(a).liftingMet).toBeCloseTo((6.0 * 30 + 4.5 * 30) / 60, 6);
+  });
+  it('scales timed sets down when they exceed lifting minutes', () => {
+    const a = an([{ name: 'sq', exerciseId: 'sq', sets: [{ done: true, timeMin: 100 }] }, lift('curl', 2)]);
+    // lifting min = 60 (session) ; T=100 > 60 -> scaled to 60, untimed get 0 -> all compound
+    expect(summarizeWorkout(a).liftingMet).toBeCloseTo(6.0, 6);
+  });
+  it('scales timed sets up when every set is timed', () => {
+    const a = an([
+      { name: 'sq', exerciseId: 'sq', sets: [{ done: true, timeMin: 10 }] },
+      { name: 'curl', exerciseId: 'curl', sets: [{ done: true, timeMin: 10 }] },
+    ]);
+    expect(summarizeWorkout(a).liftingMet).toBeCloseTo(5.25, 6);
+  });
+  it('drops cardio exercises via overrides', () => {
+    const a = an([lift('sq', 3), lift('curl', 3)]);
+    const s = summarizeWorkout(a, { categories: { sq: 'light_cardio' } });
+    // sq has no timed sets, so cardio time is 0; remaining lifting sets are only curl
+    expect(s.liftingMet).toBeCloseTo(4.5, 6);
+    const none = summarizeWorkout(a, { categories: { sq: 'light_cardio', curl: 'strenuous_cardio' } });
+    expect(none.liftingMet).toBeNull();
+  });
+  it('is null with no lifting minutes or no lifting sets', () => {
+    expect(summarizeWorkout(an([bike()])).liftingMet).toBeNull();
+    expect(summarizeWorkout(an([lift('sq', 3)]), { sessionMin: 0 }).liftingMet).toBeNull();
+    expect(summarizeWorkout(analyzeWorkout(mk({ completedAt: null }, [lift('sq', 3)]), { timeZone: NY, rules: [] })).liftingMet).toBeNull();
+  });
+  it('stays within 3.5..6.0 for the sample export', () => {
+    const parsed = parseWorkoutJson(sampleText);
+    if (!parsed.ok) throw new Error('parse');
+    const m = summarizeWorkout(analyzeWorkout(parsed.workouts[0], { timeZone: NY, rules: [], routine })).liftingMet!;
+    expect(m).toBeGreaterThanOrEqual(3.5);
+    expect(m).toBeLessThanOrEqual(6.0);
+  });
+});

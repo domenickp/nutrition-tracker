@@ -1,8 +1,12 @@
-import type { ActivityPart, DailyActivity, EverydayActivity, Goal, Profile, TargetResult, WorkoutHours } from './types';
+import type { ActivityPart, DailyActivity, EverydayActivity, Goal, LiftingType, Profile, TargetResult, WorkoutHours } from './types';
+
+export type { LiftingType };
 
 const LB_PER_KG = 2.20462;
 const ML_PER_FLOZ = 29.5735;
 export const MET = { sedentary: 1.3, light: 4.0, strenuous: 8.0, lifting: 5.0 };
+/** MET per done lifting set, by exercise type (contracts §11.1). MET.lifting stays for manual hours and untagged history. */
+export const LIFTING_SET_MET: Record<LiftingType, number> = { warmup: 3.5, isolation: 4.5, compound: 6.0, untagged: 5.0 };
 /** MET for waking hours not spent exercising, by everyday activity. */
 export const BASELINE_MET: Record<EverydayActivity, number> = { sedentary: 1.3, moderate: 1.5, active: 1.7 };
 export const WAKING_HOURS = 16;
@@ -36,11 +40,15 @@ export function computeTargets(input: {
   // Manual hours only apply in hours mode; workout hours count in both modes (for water).
   let light = direct || !activity ? 0 : activity.hours.lightCardioH;
   let strenuous = direct || !activity ? 0 : activity.hours.strenuousCardioH;
-  let lifting = direct || !activity ? 0 : activity.hours.liftingH;
+  const manualLiftingH = direct || !activity ? 0 : activity.hours.liftingH;
+  let lifting = manualLiftingH;
+  // Excess lifting energy above rest, in MET-hours: manual hours at MET.lifting, workouts at their own MET.
+  let liftingMetH = (MET.lifting - 1) * manualLiftingH;
   for (const w of workouts) {
     light += w.lightCardioH;
     strenuous += w.strenuousCardioH;
     lifting += w.liftingH;
+    liftingMetH += ((w.liftingMet ?? MET.lifting) - 1) * w.liftingH;
   }
   const exerciseH = light + strenuous + lifting;
 
@@ -59,7 +67,11 @@ export function computeTargets(input: {
       sedentary: part(Math.max(0, WAKING_HOURS - exerciseH), BASELINE_MET[activity?.everydayActivity ?? profile.everydayActivity ?? 'sedentary']),
       light: part(light, MET.light),
       strenuous: part(strenuous, MET.strenuous),
-      lifting: part(lifting, MET.lifting),
+      lifting: {
+        hours: lifting,
+        met: lifting > 0 ? liftingMetH / lifting + 1 : MET.lifting,
+        kcal: weightKg * liftingMetH,
+      },
     };
     activityKcal =
       breakdown.sedentary.kcal + breakdown.light.kcal + breakdown.strenuous.kcal + breakdown.lifting.kcal;

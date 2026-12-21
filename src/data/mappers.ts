@@ -196,6 +196,7 @@ export function toWorkout(r: Row): WorkoutSummary {
     lightCardioH: num(r.light_cardio_h),
     strenuousCardioH: num(r.strenuous_cardio_h),
     liftingH: num(r.lifting_h),
+    liftingMet: r.lifting_met == null ? null : num(r.lifting_met),
     raw: r.raw,
   };
 }
@@ -209,6 +210,7 @@ export function fromWorkout(w: WorkoutSummary): Row {
     light_cardio_h: w.lightCardioH,
     strenuous_cardio_h: w.strenuousCardioH,
     lifting_h: w.liftingH,
+    lifting_met: w.liftingMet ?? null,
   };
 }
 

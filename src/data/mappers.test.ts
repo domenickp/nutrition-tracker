@@ -139,12 +139,22 @@ describe('activity', () => {
 describe('workout', () => {
   const w: WorkoutSummary = {
     id: 'w1', date: '2026-11-15', startedAt: '2026-11-15T15:00:00Z', completedAt: null,
-    lightCardioH: 0.667, strenuousCardioH: 0, liftingH: 0.622, raw: { schemaVersion: 1, id: 'w1' },
+    lightCardioH: 0.667, strenuousCardioH: 0, liftingH: 0.622, liftingMet: null, raw: { schemaVersion: 1, id: 'w1' },
   };
   it('round-trips with null completedAt', () => {
     expect(toWorkout(fromWorkout(w))).toEqual(w);
     const done = { ...w, completedAt: '2026-11-15T16:00:00Z' };
     expect(toWorkout(fromWorkout(done))).toEqual(done);
+  });
+  it('round-trips liftingMet and treats a missing column as null', () => {
+    const r = fromWorkout({ ...w, liftingMet: 5.4 });
+    expect(r.lifting_met).toBe(5.4);
+    expect(toWorkout(r).liftingMet).toBe(5.4);
+    expect(toWorkout({ ...r, lifting_met: '4.5' }).liftingMet).toBe(4.5);
+    const missing = { ...fromWorkout(w) };
+    delete missing.lifting_met;
+    expect(toWorkout(missing).liftingMet).toBeNull();
+    expect(fromWorkout({ ...w, liftingMet: undefined }).lifting_met).toBeNull();
   });
   it('coerces strings', () => {
     expect(toWorkout({ ...fromWorkout(w), lifting_h: '0.622' }).liftingH).toBe(0.622);

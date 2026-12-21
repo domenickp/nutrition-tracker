@@ -10,6 +10,7 @@ import {
   saveWorkout,
 } from '../../data/api';
 import { addDays } from '../../lib/dates';
+import { ROUTINE } from '../../lib/routine';
 import { WAKING_HOURS, computeTargets } from '../../lib/targets';
 import type { DailyActivity, DayData, ExerciseCategory, WorkoutSummary } from '../../lib/types';
 import {
@@ -250,7 +251,13 @@ function ActivityCard({ day, onSaved }: { day: DayData; onSaved: () => Promise<v
                       const p = estimate.breakdown![key];
                       return (
                         <tr key={key}>
-                          <th scope="row">{label} <small>MET {p.met}</small></th>
+                          <th scope="row">
+                            {key === 'lifting' && p.hours > 0 ? (
+                              `${label} (${p.met.toFixed(1)} MET)`
+                            ) : (
+                              <>{label} <small>MET {p.met}</small></>
+                            )}
+                          </th>
                           <td className="num">{p.hours.toFixed(1)}</td>
                           <td className="num">{Math.round(p.kcal)}</td>
                         </tr>
@@ -311,6 +318,7 @@ function WorkoutsCard({ day, onChanged }: { day: DayData; onChanged: () => Promi
                   <div>{fmtStart(w.startedAt, tz)}</div>
                   <div className="act-note num">
                     Cardio {min(w.lightCardioH + w.strenuousCardioH)} min · Lifting {min(w.liftingH)} min
+                    {w.liftingMet != null && w.liftingH > 0 && ` · ${w.liftingMet.toFixed(1)} MET`}
                   </div>
                 </div>
                 <Button variant="danger" onClick={() => remove(w)} aria-label={`Delete workout ${fmtStart(w.startedAt, tz)}`}>
@@ -360,7 +368,7 @@ function ImportSheet({ day, onClose, onChanged }: { day: DayData; onClose: () =>
       const rules = await listExerciseRules();
       setReviews(
         r.workouts.map((raw) => ({
-          a: analyzeWorkout(raw, { timeZone: tz, rules }),
+          a: analyzeWorkout(raw, { timeZone: tz, rules, routine: ROUTINE }),
           categories: {},
           sessionMin: '',
         })),

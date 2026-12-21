@@ -77,6 +77,7 @@ export async function saveWorkoutSession(
   const analysis = analyzeWorkout(session, {
     timeZone: profile.timezone,
     rules: await listExerciseRules(),
+    routine: ROUTINE,
   });
   const summary = summarizeWorkout(analysis);
   await saveWorkout(summary, true);
@@ -103,7 +104,7 @@ export async function importWorkoutSessions(raws: unknown[]): Promise<{
   const rules = await listExerciseRules();
   const learned = new Map<string, ExerciseRule>();
   for (const { raw } of valid) {
-    const analysis = analyzeWorkout(raw, { timeZone: profile.timezone, rules });
+    const analysis = analyzeWorkout(raw, { timeZone: profile.timezone, rules, routine: ROUTINE });
     const outcome = await saveWorkout(summarizeWorkout(analysis), false);
     if (outcome === 'exists') result.existing++;
     else result.imported++;
