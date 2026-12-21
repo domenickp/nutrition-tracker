@@ -97,6 +97,12 @@ sh <agentic-kit>/scripts/beads-clone-setup.sh   # bd bootstrap + bd import + hoo
 - Git hook wiring (`core.hooksPath`) and `beads.role`, which the setup script re-creates.
 - `.beads/.beads-credential-key`, a machine-local secret. Never commit it.
 
+### Known issues and the README errata
+
+A known issue (a bug or limitation users can hit that isn't being fixed now) gets the bd label
+`known-issue` and an entry in the **Errata** section of `README.md`, with its issue id. When
+you close one, remove its errata entry in the same PR.
+
 ### Issue conflicts
 
 If two machines changed issues before syncing, `git pull` may conflict on

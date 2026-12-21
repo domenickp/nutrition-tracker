@@ -81,6 +81,22 @@ In **Settings → Your data**:
 - **Import backup** puts a backup file back. It only works on an empty account: right after
   deleting your data, or on a new account.
 
+## Errata
+
+Known issues that haven't been fixed. Each one is tracked in beads with the `known-issue`
+label (`bd list --label known-issue`).
+
+- **Time zones: flying west across midnight can step back a day** (nt-7dz). The app uses
+  your phone's current time zone. Say it's 12:30 AM on the 21st in New York: new entries go
+  to the 21st. Land in Los Angeles, where it's 9:30 PM on the 20th, and new entries go to
+  the 20th again. Entries you already logged don't move.
+- **Time zones: a workout can land on the wrong day if you change zones before saving it**
+  (nt-s3n). A workout counts on the day it started, using the time zone your phone is in
+  when you tap **Finish** (or import it). If you start in one zone and finish after
+  arriving in another, it can be filed under the day before or after.
+- **Workout history shows only the last 20 workouts** (nt-88n). Older workouts are saved
+  and still count toward their days. They just aren't listed.
+
 ## Running your own copy
 
 This repo is everything needed to host the app yourself on free tiers of Supabase and
