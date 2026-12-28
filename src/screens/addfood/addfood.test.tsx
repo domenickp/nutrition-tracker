@@ -207,7 +207,7 @@ describe('AddFoodScreen', () => {
     it('form shows a note and Use 210 kcal fixes the field', async () => {
       await openForm();
       fillForm('100', '10', '20', '10');
-      expect(screen.getByRole('status').textContent).toContain("Calories don't match the protein, carbs and fat (about 210 kcal). Check the label.");
+      expect(screen.getByRole('status').textContent).toContain("Calories don't match 4/4/9 from the protein, carbs and fat (about 210 kcal). That's normal for high-fibre, sugar-free or alcoholic foods; otherwise check for a typo.");
       fireEvent.click(screen.getByText('Use 210 kcal'));
       expect((screen.getByLabelText('Calories (kcal)') as HTMLInputElement).value).toBe('210');
       expect(screen.queryByRole('status')).toBeNull();
@@ -226,7 +226,7 @@ describe('AddFoodScreen', () => {
       renderScreen();
       await flush();
       fireEvent.click(screen.getByText('Banana'));
-      expect(screen.getByText("This food's calories don't match its protein, carbs and fat (about 210 kcal per serving).")).toBeTruthy();
+      expect(screen.getByText("This food's calories don't match 4/4/9 from its protein, carbs and fat (about 210 kcal per serving). That's normal for high-fibre, sugar-free or alcoholic foods; otherwise check for a typo.")).toBeTruthy();
       fireEvent.click(screen.getByText('Use 210 kcal'));
       await flush();
       expect(vi.mocked(api.updateFood).mock.calls[0][0]).toBe('f1');

@@ -234,7 +234,7 @@ function ManualForm({ units, initialName, onBack, onSaved }: { units: Units; ini
           {numField('kcal', 'Calories (kcal)')}
           {mismatch && (
             <div className="stack" role="status">
-              <p className="muted">Calories don't match the protein, carbs and fat (about {mismatch.fromMacros} kcal). Check the label.</p>
+              <p className="muted">Calories don't match 4/4/9 from the protein, carbs and fat (about {mismatch.fromMacros} kcal). That's normal for high-fibre, sugar-free or alcoholic foods; otherwise check for a typo.</p>
               <Button variant="secondary" onClick={() => setV((p) => ({ ...p, kcal: String(mismatch.fromMacros) }))}>Use {mismatch.fromMacros} kcal</Button>
             </div>
           )}
@@ -426,7 +426,7 @@ function AmountStep({ food: initialFood, date, onBack, onLogged }: { food: Food;
       </Card>
       {mismatch && (
         <div className="stack">
-          <p className="muted">This food's calories don't match its protein, carbs and fat (about {mismatch.fromMacros} kcal per serving).</p>
+          <p className="muted">This food's calories don't match 4/4/9 from its protein, carbs and fat (about {mismatch.fromMacros} kcal per serving). That's normal for high-fibre, sugar-free or alcoholic foods; otherwise check for a typo.</p>
           <Button variant="secondary" disabled={fixing} onClick={() => fixKcal(mismatch.fromMacros)}>Use {mismatch.fromMacros} kcal</Button>
         </div>
       )}
