@@ -12,6 +12,7 @@
 .today__chips .btn { flex: 1 1 auto; }
 .today__error { color: var(--warn); background: var(--warn-bg); padding: var(--sp-3); border-radius: var(--radius-sm); }
 .today__calc summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--ink-soft); }
+.today__formulas { margin: 0; padding-left: var(--sp-4, 1.25rem); }
 .today__actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); }
 .today__actions .btn { flex: 1; }
 .weighin__row { display: flex; align-items: flex-end; gap: var(--sp-3); }

@@ -191,4 +191,58 @@ describe('AddFoodScreen', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '1' } });
     expect(screen.getByTestId('preview').textContent).toContain('= 236.6 ml');
   });
+  describe('calorie and macro mismatch', () => {
+    const fillForm = (kcal: string, p: string, c: string, f: string) => {
+      fireEvent.change(screen.getByLabelText('Calories (kcal)'), { target: { value: kcal } });
+      fireEvent.change(screen.getByLabelText('Protein (g)'), { target: { value: p } });
+      fireEvent.change(screen.getByLabelText('Carbs (g)'), { target: { value: c } });
+      fireEvent.change(screen.getByLabelText('Fat (g)'), { target: { value: f } });
+    };
+    const openForm = async () => {
+      renderScreen();
+      await flush();
+      fireEvent.click(screen.getByText('Enter manually'));
+    };
+
+    it('form shows a note and Use 210 kcal fixes the field', async () => {
+      await openForm();
+      fillForm('100', '10', '20', '10');
+      expect(screen.getByRole('status').textContent).toContain("Calories don't match the protein, carbs and fat (about 210 kcal). Check the label.");
+      fireEvent.click(screen.getByText('Use 210 kcal'));
+      expect((screen.getByLabelText('Calories (kcal)') as HTMLInputElement).value).toBe('210');
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('form shows no note for matching values', async () => {
+      await openForm();
+      fillForm('200', '10', '20', '8');
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('logging step warns and Use kcal updates the saved food and the logged totals', async () => {
+      const bad: Food = { ...banana, nutrients: { kcal: 100, proteinG: 10, carbsG: 20, fatG: 10, waterMl: 0 } };
+      vi.mocked(api.listFoods).mockResolvedValue([bad]);
+      vi.mocked(api.updateFood).mockImplementation(async (id, f) => ({ ...f, id, lastUsedAt: null }) as Food);
+      renderScreen();
+      await flush();
+      fireEvent.click(screen.getByText('Banana'));
+      expect(screen.getByText("This food's calories don't match its protein, carbs and fat (about 210 kcal per serving).")).toBeTruthy();
+      fireEvent.click(screen.getByText('Use 210 kcal'));
+      await flush();
+      expect(vi.mocked(api.updateFood).mock.calls[0][0]).toBe('f1');
+      expect(vi.mocked(api.updateFood).mock.calls[0][1].nutrients.kcal).toBe(210);
+      expect(screen.queryByText(/calories don't match/)).toBeNull();
+      fireEvent.click(screen.getByText('Log it'));
+      await flush();
+      expect(vi.mocked(api.addFoodLog).mock.calls[0][0].totals.kcal).toBe(210);
+    });
+
+    it('logging step shows no warning for a matching food', async () => {
+      vi.mocked(api.listFoods).mockResolvedValue([{ ...banana, nutrients: { kcal: 200, proteinG: 10, carbsG: 20, fatG: 8, waterMl: 0 } }]);
+      renderScreen();
+      await flush();
+      fireEvent.click(screen.getByText('Banana'));
+      expect(screen.queryByText(/calories don't match/)).toBeNull();
+    });
+  });
 });

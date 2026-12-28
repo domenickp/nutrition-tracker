@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, Field, Layout, Spinner } from '../../components';
 import { addFoodLog, getProfile, getUsdaFood, listFoods, saveFood, searchUsda, updateFood } from '../../data/api';
-import { amountOptions, computeEntry, unitDisplayLabel } from '../../lib/portions';
+import { amountOptions, computeEntry, kcalMismatch, unitDisplayLabel } from '../../lib/portions';
 import type { AmountUnit } from '../../lib/portions';
 import type { Food, NewFood, Portion, Units } from '../../lib/types';
 import { flOzToMl } from '../../lib/units';
@@ -218,6 +218,10 @@ function ManualForm({ units, initialName, onBack, onSaved }: { units: Units; ini
   const numField = (k: keyof typeof v, label: string) => (
     <Field label={label} type="number" inputMode="decimal" min="0" step="any" value={v[k]} onChange={set(k)} error={errors[k]} />
   );
+  const filled = (s: string): boolean => s.trim() !== '' && Number.isFinite(Number(s)) && Number(s) >= 0;
+  const mismatch = filled(v.kcal) && filled(v.protein) && filled(v.carbs) && filled(v.fat)
+    ? kcalMismatch({ kcal: Number(v.kcal), proteinG: Number(v.protein), carbsG: Number(v.carbs), fatG: Number(v.fat), waterMl: 0 })
+    : null;
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
@@ -228,6 +232,12 @@ function ManualForm({ units, initialName, onBack, onSaved }: { units: Units; ini
           <Field label="Serving" placeholder="1 bar" value={v.serving} onChange={set('serving')} error={errors.serving} />
           {numField('grams', 'Grams per serving (optional)')}
           {numField('kcal', 'Calories (kcal)')}
+          {mismatch && (
+            <div className="stack" role="status">
+              <p className="muted">Calories don't match the protein, carbs and fat (about {mismatch.fromMacros} kcal). Check the label.</p>
+              <Button variant="secondary" onClick={() => setV((p) => ({ ...p, kcal: String(mismatch.fromMacros) }))}>Use {mismatch.fromMacros} kcal</Button>
+            </div>
+          )}
           {numField('protein', 'Protein (g)')}
           {numField('carbs', 'Carbs (g)')}
           {numField('fat', 'Fat (g)')}
@@ -326,6 +336,24 @@ function AmountStep({ food: initialFood, date, onBack, onLogged }: { food: Food;
     }
   };
 
+  const mismatch = kcalMismatch(food.nutrients);
+  const [fixError, setFixError] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const fixKcal = async (kcal: number) => {
+    setFixError(null);
+    if (!food.id) { setFood({ ...food, nutrients: { ...food.nutrients, kcal } }); return; }
+    const { id, lastUsedAt, ...rest } = food;
+    void lastUsedAt;
+    setFixing(true);
+    try {
+      setFood(await updateFood(id, { ...rest, nutrients: { ...food.nutrients, kcal } }));
+    } catch (err) {
+      setFixError(msg(err));
+    } finally {
+      setFixing(false);
+    }
+  };
+
   const log = async () => {
     if (!entry) return;
     setSaving(true);
@@ -396,6 +424,13 @@ function AmountStep({ food: initialFood, date, onBack, onLogged }: { food: Food;
           </p>
         ) : <p className="muted">Enter a valid amount.</p>}
       </Card>
+      {mismatch && (
+        <div className="stack">
+          <p className="muted">This food's calories don't match its protein, carbs and fat (about {mismatch.fromMacros} kcal per serving).</p>
+          <Button variant="secondary" disabled={fixing} onClick={() => fixKcal(mismatch.fromMacros)}>Use {mismatch.fromMacros} kcal</Button>
+        </div>
+      )}
+      {fixError && <p className="field__error" role="alert">{fixError}</p>}
       {error && <p className="field__error" role="alert">{error}</p>}
       <Button block disabled={!entry || saving} onClick={log}>{saving ? 'Logging…' : 'Log it'}</Button>
       <Button variant="ghost" block onClick={onBack}>Back</Button>

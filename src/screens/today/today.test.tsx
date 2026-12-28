@@ -135,6 +135,21 @@ describe('TodayScreen', () => {
     expect(screen.getByText('Oats')).toBeTruthy();
   });
 
+  it('shows the target formulas and keeps the Estimates text', async () => {
+    const d = fixture();
+    const t = computeTargets({ profile: d.profile, weightKg: 80, date: d.date, activity: null, workouts: [] });
+    renderIt();
+    const n = (x: number) => Math.round(x).toLocaleString('en-US');
+    await screen.findByText(/Estimates: BMR/);
+    const text = document.querySelector('.today__calc')!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain(`Calorie target = burn ${n(t.burn)} kcal +0% (maintain) = ${n(t.targets.kcal)} kcal`);
+    expect(text).toContain(`Protein = 0.8 g per lb × 176.4 lb = ${n(t.targets.proteinG)} g`);
+    expect(text).toContain(`Fat = 30% of ${n(t.targets.kcal)} kcal ÷ 9 = ${n(t.targets.fatG)} g`);
+    expect(text).toContain(
+      `Carbs = (${n(t.targets.kcal)} − protein ${n(t.targets.proteinG)} g × 4 − fat ${n(t.targets.fatG)} g × 9) ÷ 4 = ${n(t.targets.carbsG)} g`,
+    );
+  });
+
   it('quick-add 12 fl oz calls addWater with ml', async () => {
     renderIt();
     fireEvent.click(await screen.findByText('+12 fl oz'));
