@@ -17,7 +17,7 @@ import {
 } from '../../data/api';
 import { addDays, deviceTimeZone, todayIn } from '../../lib/dates';
 import { formatAmount, scaleTotals, sumNutrients } from '../../lib/portions';
-import { computeTargets } from '../../lib/targets';
+import { FAT_PCT, KCAL_ADJUST_PCT, PROTEIN_G_PER_LB, computeTargets } from '../../lib/targets';
 import type { DayData, FoodLog } from '../../lib/types';
 import { flOzToMl, formatVolume, mlToFlOz } from '../../lib/units';
 import { analyzeWeight, type WeightAnalysis } from '../../lib/weightAnalysis';
@@ -27,6 +27,7 @@ import './today.css';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const g0 = (n: number) => Math.round(n);
+const LB_PER_KG = 2.20462;
 const n0 = (n: number) => Math.round(n).toLocaleString('en-US');
 
 function dayLabel(date: string, today: string): string {
@@ -201,6 +202,9 @@ export default function TodayScreen() {
 
   const units = day.profile.units;
   const imperial = units === 'imperial';
+  const adjustPct = day.profile.overrideKcalAdjustPct ?? KCAL_ADJUST_PCT[day.profile.goal];
+  const proteinPerLb = day.profile.overrideProteinGPerLb ?? PROTEIN_G_PER_LB[day.profile.goal];
+  const fatPct = day.profile.overrideFatPct ?? FAT_PCT[day.profile.goal];
   const eaten = sumNutrients(day.foodLogs.map((l) => l.totals));
   const waterMl = day.waterLogs.reduce((s, w) => s + w.ml, 0) + eaten.waterMl;
   const toDisplay = (ml: number) => (imperial ? mlToFlOz(ml) : ml);
@@ -359,6 +363,18 @@ export default function TodayScreen() {
                   The goal adjustment ({day.profile.goal.replace('_', ' ')}) gives a calorie target of{' '}
                   {n0(calc.targets.kcal)} kcal.
                 </p>
+                <ul className="muted today__formulas">
+                  <li>
+                    Calorie target = burn {n0(calc.burn)} kcal {adjustPct < 0 ? '−' : '+'}{Math.abs(adjustPct)}% ({day.profile.goal.replace('_', ' ')}) = {n0(calc.targets.kcal)} kcal
+                  </li>
+                  <li>
+                    Protein = {imperial ? `${proteinPerLb} g per lb × ${r1(day.weightKg! * LB_PER_KG)} lb` : `${r1(proteinPerLb * LB_PER_KG)} g per kg × ${r1(day.weightKg!)} kg`} = {n0(calc.targets.proteinG)} g
+                  </li>
+                  <li>Fat = {fatPct}% of {n0(calc.targets.kcal)} kcal ÷ 9 = {n0(calc.targets.fatG)} g</li>
+                  <li>
+                    Carbs = ({n0(calc.targets.kcal)} − protein {n0(calc.targets.proteinG)} g × 4 − fat {n0(calc.targets.fatG)} g × 9) ÷ 4 = {n0(calc.targets.carbsG)} g
+                  </li>
+                </ul>
                 {!calc.countsWorkouts && day.workouts.length > 0 && (
                   <p className="muted">Imported workouts aren't counted while you're using direct calories</p>
                 )}

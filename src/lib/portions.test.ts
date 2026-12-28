@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountOptions, computeEntry, formatAmount, scaleTotals, sumNutrients, unitDisplayLabel } from './portions';
+import { amountOptions, computeEntry, formatAmount, kcalMismatch, scaleTotals, sumNutrients, unitDisplayLabel } from './portions';
 import type { Food } from './types';
 
 const usda: Food = {
@@ -160,4 +160,12 @@ describe('formatAmount', () => {
     expect(formatAmount(1, 'medium', 118)).toBe('1 medium (118 g)');
     expect(formatAmount(0.5, 'medium', null)).toBe('0.5 medium');
   });
+});
+
+describe('kcalMismatch', () => {
+  const nu = (kcal: number, proteinG: number, carbsG: number, fatG: number) => ({ kcal, proteinG, carbsG, fatG, waterMl: 0 });
+  it('is null when calories match the macros', () => expect(kcalMismatch(nu(200, 10, 20, 8))).toBeNull());
+  it('reports the macro calories on a big mismatch', () => expect(kcalMismatch(nu(100, 10, 20, 10))).toEqual({ fromMacros: 210 }));
+  it('ignores differences under 25 kcal', () => expect(kcalMismatch(nu(10, 2, 2, 1))).toBeNull());
+  it('is null for all zeros', () => expect(kcalMismatch(nu(0, 0, 0, 0))).toBeNull());
 });

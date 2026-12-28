@@ -15,8 +15,8 @@ const WATER_ML_PER_HALF_HOUR = 12 * ML_PER_FLOZ; // 354.882 ml per 0.5 h of exer
 const DEFAULT_WATER_ML_PER_KG = 0.5 * ML_PER_FLOZ * LB_PER_KG;
 
 export const KCAL_ADJUST_PCT: Record<Goal, number> = { lose_fat: -20, maintain: 0, build_muscle: 10 };
-const PROTEIN_G_PER_LB: Record<Goal, number> = { lose_fat: 1.0, maintain: 0.8, build_muscle: 1.0 };
-const FAT_PCT: Record<Goal, number> = { lose_fat: 25, maintain: 30, build_muscle: 25 };
+export const PROTEIN_G_PER_LB: Record<Goal, number> = { lose_fat: 1.0, maintain: 0.8, build_muscle: 1.0 };
+export const FAT_PCT: Record<Goal, number> = { lose_fat: 25, maintain: 30, build_muscle: 25 };
 
 /** Whole years of age on `date` (YYYY-MM-DD); the birthday is the 1st of the birth month. */
 export function ageOn(birthMonth: number, birthYear: number, date: string): number {

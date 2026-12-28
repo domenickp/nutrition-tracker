@@ -135,3 +135,16 @@ export function formatAmount(quantity: number, unitLabel: string, grams: number 
   if (m && Math.round(Number(m[1]) * quantity) === rounded) return text;
   return `${text} (${rounded} g)`;
 }
+
+/** Calories implied by the macros: 4 per g protein, 4 per g carbs, 9 per g fat. Unrounded. */
+export function kcalFromMacros(n: { proteinG: number; carbsG: number; fatG: number }): number {
+  return 4 * n.proteinG + 4 * n.carbsG + 9 * n.fatG;
+}
+
+/** Non-null when stated calories are off the macros by more than 20% and at least 25 kcal. */
+export function kcalMismatch(n: Nutrients): { fromMacros: number } | null {
+  const fromMacros = kcalFromMacros(n);
+  const diff = Math.abs(n.kcal - fromMacros);
+  if (diff > 0.2 * Math.max(n.kcal, fromMacros) && diff >= 25) return { fromMacros: Math.round(fromMacros) };
+  return null;
+}
